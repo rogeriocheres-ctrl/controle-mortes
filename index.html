@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4d2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fortaleza">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<title>Fortaleza do Guaporé · Controle de Mortes</title>
+<style>
+
+  :root {
+    --verde: #1f4d2b; --verde2: #2e6b3c; --verde-claro: #e7f1e9;
+    --texto: #1d2420; --cinza: #6b746e; --linha: #dfe5e0; --fundo: #f4f6f3;
+    --alerta: #b54708; --alerta-fundo: #fff4e5; --erro: #b42318; --erro-fundo: #fdecea;
+    --ok: #1a7f37;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--fundo); color: var(--texto);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 17px; }
+  header { background: var(--verde); color: #fff; padding: 14px 16px 12px; position: sticky; top: 0; z-index: 5; }
+  header h1 { margin: 0; font-size: 19px; font-weight: 700; }
+  header .sub { font-size: 13px; opacity: .85; margin-top: 2px; }
+  main { padding: 16px 16px 96px; max-width: 560px; margin: 0 auto; }
+  .tela { display: none; }
+  .tela.ativa { display: block; }
+  h2 { font-size: 20px; margin: 4px 0 14px; }
+  h3 { font-size: 16px; margin: 20px 0 10px; color: var(--cinza); text-transform: uppercase; letter-spacing: .03em; }
+  label { display: block; font-weight: 600; margin: 16px 0 6px; }
+  input[type=text], input[type=password], input[type=date], input[type=search], textarea, select {
+    width: 100%; font-size: 18px; padding: 14px; border: 1.5px solid var(--linha); border-radius: 12px;
+    background: #fff; color: var(--texto); font-family: inherit; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--verde2); }
+  textarea { min-height: 80px; resize: vertical; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+    font-size: 18px; font-weight: 700; padding: 16px; border-radius: 14px; border: none; cursor: pointer;
+    background: var(--verde); color: #fff; margin-top: 12px; font-family: inherit; }
+  .btn:active { transform: scale(.98); }
+  .btn.sec { background: #fff; color: var(--verde); border: 2px solid var(--verde); }
+  .btn.link { background: none; color: var(--verde2); font-weight: 600; font-size: 16px; padding: 10px; }
+  .btn[disabled] { opacity: .5; }
+  .grande { padding: 26px 16px; font-size: 21px; border-radius: 18px; flex-direction: column; gap: 6px; }
+  .grande .ico { font-size: 38px; line-height: 1; }
+  .grande small { font-weight: 500; font-size: 14px; opacity: .85; }
+  .linha-busca { display: flex; gap: 8px; margin-top: 8px; }
+  .linha-busca input { flex: 1; font-size: 22px; letter-spacing: .04em; }
+  .linha-busca .btn { width: auto; margin: 0; padding: 0 20px; }
+  .card { background: #fff; border: 1.5px solid var(--linha); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
+  .animal { cursor: pointer; }
+  .animal:active { background: var(--verde-claro); }
+  .animal .num { font-size: 24px; font-weight: 800; letter-spacing: .03em; }
+  .animal .num .exato { font-size: 12px; font-weight: 700; background: var(--verde-claro); color: var(--verde);
+    border-radius: 99px; padding: 3px 8px; vertical-align: middle; margin-left: 6px; letter-spacing: 0; }
+  .campos { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 15px; margin-top: 8px; }
+  .campos dt { color: var(--cinza); }
+  .campos dd { margin: 0; font-weight: 600; }
+  .aviso { background: var(--alerta-fundo); color: var(--alerta); border-radius: 12px; padding: 12px 14px;
+    font-size: 15px; font-weight: 600; margin: 8px 0; }
+  .erro { background: var(--erro-fundo); color: var(--erro); }
+  .nota { color: var(--cinza); font-size: 14px; margin-top: 8px; }
+  .causas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .causa { background: #fff; border: 2px solid var(--linha); border-radius: 12px; padding: 14px 10px;
+    font-size: 15px; font-weight: 600; text-align: center; cursor: pointer; min-height: 56px;
+    display: flex; align-items: center; justify-content: center; font-family: inherit; color: var(--texto); }
+  .causa.sel { border-color: var(--verde); background: var(--verde); color: #fff; }
+  .foto-box { border: 2px dashed var(--linha); border-radius: 16px; padding: 10px; text-align: center; background: #fff; }
+  .foto-box img { max-width: 100%; max-height: 260px; border-radius: 10px; display: block; margin: 0 auto 8px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--linha);
+    display: flex; z-index: 6; padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; background: none; border: none; padding: 10px 4px 12px; font-size: 13px; color: var(--cinza);
+    font-weight: 600; cursor: pointer; font-family: inherit; }
+  nav button .ico { display: block; font-size: 22px; margin-bottom: 2px; }
+  nav button.ativo { color: var(--verde); }
+  .carregando { position: fixed; inset: 0; background: rgba(255,255,255,.88); display: none; z-index: 20;
+    flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-weight: 600; }
+  .carregando.on { display: flex; }
+  .spin { width: 44px; height: 44px; border: 5px solid var(--verde-claro); border-top-color: var(--verde);
+    border-radius: 50%; animation: g 0.9s linear infinite; }
+  @keyframes g { to { transform: rotate(360deg); } }
+  .modal-fundo { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 30;
+    align-items: flex-end; justify-content: center; }
+  .modal-fundo.on { display: flex; }
+  .modal { background: #fff; border-radius: 20px 20px 0 0; padding: 22px 18px 26px; width: 100%; max-width: 560px; }
+  .modal h2 { margin-top: 0; }
+  .toast { position: fixed; left: 16px; right: 16px; bottom: 84px; background: #222; color: #fff; padding: 14px 16px;
+    border-radius: 12px; font-size: 15px; z-index: 40; display: none; max-width: 528px; margin: 0 auto; }
+  .toast.on { display: block; }
+  .sucesso { text-align: center; padding: 30px 0 10px; }
+  .sucesso .ico { font-size: 64px; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { background: #fff; border: 1.5px solid var(--linha); border-radius: 14px; padding: 12px 14px; }
+  .kpi .v { font-size: 28px; font-weight: 800; }
+  .kpi .r { font-size: 13px; color: var(--cinza); font-weight: 600; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+  .chip { white-space: nowrap; border: 1.5px solid var(--linha); background: #fff; border-radius: 99px;
+    padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; color: var(--texto); }
+  .chip.sel { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .barra { margin: 8px 0; }
+  .barra .rot { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .barra .fundo { background: var(--verde-claro); border-radius: 6px; height: 12px; overflow: hidden; }
+  .barra .cheio { background: var(--verde2); height: 100%; border-radius: 6px; }
+  .colunas { display: flex; align-items: flex-end; gap: 4px; height: 140px; padding-top: 18px; }
+  .colunas .c { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .colunas .c .b { width: 100%; background: var(--verde2); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .colunas .c .n { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+  .colunas .c .m { font-size: 10px; color: var(--cinza); margin-top: 4px; }
+  .reg { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--linha); font-size: 15px; }
+  .reg:last-child { border-bottom: none; }
+  .reg b { font-size: 16px; }
+  .reg .d { color: var(--cinza); font-size: 13px; }
+  .reg a { color: var(--verde2); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .progresso { background: var(--verde-claro); border-radius: 8px; height: 14px; overflow: hidden; margin-top: 12px; }
+  .progresso div { background: var(--verde); height: 100%; width: 0; transition: width .3s; }
+  table.prev { width: 100%; border-collapse: collapse; font-size: 13px; display: block; overflow-x: auto; }
+  table.prev th, table.prev td { border-bottom: 1px solid var(--linha); padding: 6px 8px; text-align: left; white-space: nowrap; }
+  table.prev th.brinco, table.prev td.brinco { background: var(--verde-claro); font-weight: 700; }
+  .vazio { text-align: center; color: var(--cinza); padding: 20px 0; }
+  #leitor-oculto { display: none; }
+
+  .status { display: flex; align-items: center; gap: 8px; margin-top: 8px; background: rgba(255,255,255,.14);
+    border-radius: 10px; padding: 7px 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: none;
+    color: #fff; width: 100%; text-align: left; font-family: inherit; }
+  .status .bol { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #7bd88f; }
+  .status.off .bol { background: #f97066; }
+  .status.pend .bol { background: #fdb022; }
+  .status .seta { margin-left: auto; opacity: .8; }
+  .item-fila { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .item-fila .d { color: var(--cinza); font-size: 13px; }
+  .item-fila .e { color: var(--erro); font-size: 13px; font-weight: 600; margin-top: 4px; }
+  .mini { width: auto; margin: 0; padding: 8px 12px; font-size: 14px; border-radius: 10px; }
+  .instalar { display: none; }
+  .suc-estado { font-size: 15px; font-weight: 600; margin-top: 6px; }
+
+  /* capa */
+  .capa { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; color: #fff; padding: 30px 24px calc(30px + env(safe-area-inset-bottom));
+    background: radial-gradient(120% 80% at 50% 30%, #2e6b3c 0%, #1f4d2b 55%, #163a20 100%);
+    transition: opacity .45s ease, visibility .45s; }
+  .capa.sai { opacity: 0; visibility: hidden; }
+  .capa .boi { width: 170px; height: 170px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.25)); }
+  .capa .pre { margin-top: 18px; font-size: 15px; letter-spacing: .42em; font-weight: 600; color: #F2C14E; padding-left: .42em; }
+  .capa .nome { font-size: 34px; line-height: 1.08; font-weight: 800; letter-spacing: .02em; margin-top: 6px; text-transform: uppercase; }
+  .capa .linha { width: 64px; height: 3px; background: #F2C14E; border-radius: 3px; margin: 18px auto; }
+  .capa .sis { font-size: 17px; font-weight: 600; opacity: .92; }
+  .capa .reb { margin-top: 26px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 16px; padding: 12px 22px; }
+  .capa .reb b { display: block; font-size: 30px; font-weight: 800; color: #F2C14E; }
+  .capa .reb span { font-size: 13px; opacity: .85; }
+  .capa .toque { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); font-size: 13px; opacity: .6; }
+  /* cabeçalho com marca */
+  .marca { display: flex; align-items: center; gap: 10px; }
+  .marca .boi { width: 38px; height: 38px; flex: none; }
+  .marca h1 { font-size: 18px; line-height: 1.15; text-transform: uppercase; letter-spacing: .02em; }
+  /* quadro do rebanho */
+  .rebanho { background: linear-gradient(135deg, #1f4d2b, #2e6b3c); color: #fff; border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; }
+  .rebanho .t { font-size: 12px; letter-spacing: .12em; font-weight: 700; color: #F2C14E; }
+  .rebanho .n { font-size: 40px; font-weight: 800; line-height: 1.1; margin-top: 2px; }
+  .rebanho .n small { font-size: 16px; font-weight: 600; opacity: .85; }
+  .rebanho .info { font-size: 13px; opacity: .85; margin-top: 2px; }
+  .rebanho .cats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .rebanho .cats span { background: rgba(255,255,255,.14); border-radius: 99px; padding: 5px 11px; font-size: 13px; font-weight: 600; }
+  .rebanho .cats b { color: #F2C14E; }
+  .rebanho .mes { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.18); font-size: 14px; font-weight: 600; }
+  .entrada-logo { text-align: center; margin: 6px 0 4px; }
+  .entrada-logo .boi { width: 96px; height: 96px; background: #1f4d2b; border-radius: 24px; padding: 8px; }
+</style>
+</head>
+<body>
+
+<div class="capa" id="capa" onclick="fecharCapa()">
+  <svg class="boi" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true"><g fill="#F2C14E"><path d="M66 70 C44 68 22 54 14 26 C30 44 50 52 74 54 Z"/><path d="M134 70 C156 68 178 54 186 26 C170 44 150 52 126 54 Z"/><path d="M64 84 C48 78 32 84 24 96 C38 102 54 100 68 94 Z"/><path d="M136 84 C152 78 168 84 176 96 C162 102 146 100 132 94 Z"/><path d="M100 50 C118 50 132 56 136 68 C140 84 134 104 128 120 C122 136 120 150 116 160 C112 170 88 170 84 160 C80 150 78 136 72 120 C66 104 60 84 64 68 C68 56 82 50 100 50 Z"/></g><path d="M86 56 L100 72 L114 56 C108 52 92 52 86 56 Z" fill="#D9A93A"/><ellipse cx="84" cy="98" rx="6" ry="7" fill="#1f4d2b"/><ellipse cx="116" cy="98" rx="6" ry="7" fill="#1f4d2b"/><ellipse cx="100" cy="152" rx="24" ry="16" fill="#D9A93A"/><ellipse cx="91" cy="153" rx="4.5" ry="6" fill="#1f4d2b"/><ellipse cx="109" cy="153" rx="4.5" ry="6" fill="#1f4d2b"/></svg>
+  <div class="pre">FAZENDA</div>
+  <div class="nome" id="capa-nome">Fortaleza do Guaporé</div>
+  <div class="linha"></div>
+  <div class="sis">Controle de Mortes</div>
+  <div class="reb" id="capa-reb" style="display:none"><b id="capa-num">—</b><span>animais na fazenda</span></div>
+  <div class="toque">toque para entrar</div>
+</div>
+
+<header>
+  <div class="marca"><svg class="boi" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true"><g fill="#F2C14E"><path d="M66 70 C44 68 22 54 14 26 C30 44 50 52 74 54 Z"/><path d="M134 70 C156 68 178 54 186 26 C170 44 150 52 126 54 Z"/><path d="M64 84 C48 78 32 84 24 96 C38 102 54 100 68 94 Z"/><path d="M136 84 C152 78 168 84 176 96 C162 102 146 100 132 94 Z"/><path d="M100 50 C118 50 132 56 136 68 C140 84 134 104 128 120 C122 136 120 150 116 160 C112 170 88 170 84 160 C80 150 78 136 72 120 C66 104 60 84 64 68 C68 56 82 50 100 50 Z"/></g><path d="M86 56 L100 72 L114 56 C108 52 92 52 86 56 Z" fill="#D9A93A"/><ellipse cx="84" cy="98" rx="6" ry="7" fill="#1f4d2b"/><ellipse cx="116" cy="98" rx="6" ry="7" fill="#1f4d2b"/><ellipse cx="100" cy="152" rx="24" ry="16" fill="#D9A93A"/><ellipse cx="91" cy="153" rx="4.5" ry="6" fill="#1f4d2b"/><ellipse cx="109" cy="153" rx="4.5" ry="6" fill="#1f4d2b"/></svg><div><h1 id="h-fazenda">Fortaleza do Guaporé</h1>
+  <div class="sub" id="h-sub">Controle de Mortes</div></div></div>
+  <button class="status" id="status" onclick="irPara('t-fila')"><span class="bol"></span><span id="status-txt">…</span><span class="seta">›</span></button>
+</header>
+
+<main>
+  <!-- ENTRADA -->
+  <section class="tela" id="t-entrada">
+    <div class="entrada-logo"><svg class="boi" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true"><g fill="#F2C14E"><path d="M66 70 C44 68 22 54 14 26 C30 44 50 52 74 54 Z"/><path d="M134 70 C156 68 178 54 186 26 C170 44 150 52 126 54 Z"/><path d="M64 84 C48 78 32 84 24 96 C38 102 54 100 68 94 Z"/><path d="M136 84 C152 78 168 84 176 96 C162 102 146 100 132 94 Z"/><path d="M100 50 C118 50 132 56 136 68 C140 84 134 104 128 120 C122 136 120 150 116 160 C112 170 88 170 84 160 C80 150 78 136 72 120 C66 104 60 84 64 68 C68 56 82 50 100 50 Z"/></g><path d="M86 56 L100 72 L114 56 C108 52 92 52 86 56 Z" fill="#D9A93A"/><ellipse cx="84" cy="98" rx="6" ry="7" fill="#1f4d2b"/><ellipse cx="116" cy="98" rx="6" ry="7" fill="#1f4d2b"/><ellipse cx="100" cy="152" rx="24" ry="16" fill="#D9A93A"/><ellipse cx="91" cy="153" rx="4.5" ry="6" fill="#1f4d2b"/><ellipse cx="109" cy="153" rx="4.5" ry="6" fill="#1f4d2b"/></svg></div>
+    <h2 style="text-align:center">Bem-vindo à Fazenda <span id="entrada-nome">Fortaleza do Guaporé</span></h2>
+    <p class="nota" style="font-size:16px">Na primeira vez o celular precisa de internet para baixar a base de animais. Depois funciona sem sinal.</p>
+    <label for="in-nome">Seu nome</label>
+    <input type="text" id="in-nome" autocomplete="name" placeholder="Ex.: João Silva">
+    <label for="in-pin">Código da fazenda <span class="nota">(se o gerente passou um)</span></label>
+    <input type="password" id="in-pin" inputmode="numeric" placeholder="Deixe em branco se não tiver">
+    <div id="entrada-erro" class="aviso erro" style="display:none"></div>
+    <button class="btn" onclick="entrar()">Entrar</button>
+  </section>
+
+  <!-- INÍCIO -->
+  <section class="tela" id="t-inicio">
+    <div class="rebanho" id="rebanho"></div>
+    <h2 id="saudacao">Lançar morte</h2>
+    <div class="aviso instalar" id="dica-instalar"></div>
+    <button class="btn grande" onclick="document.getElementById('foto-brinco').click()">
+      <span class="ico">📷</span>Fotografar o brinco<small>O app lê o número sozinho</small>
+    </button>
+    <label for="in-busca" style="margin-top:22px">Ou digite o número do animal</label>
+    <div class="linha-busca">
+      <input type="search" id="in-busca" inputmode="numeric" placeholder="Nº do brinco" autocomplete="off"
+             onkeydown="if(event.key==='Enter')buscar()" oninput="buscaDigitando()">
+      <button class="btn" onclick="buscar()">Buscar</button>
+    </div>
+    <div id="lido-foto" class="nota"></div>
+    <div id="resultados" style="margin-top:14px"></div>
+    <input type="file" id="foto-brinco" accept="image/*" capture="environment" style="display:none" onchange="lerBrinco(this)">
+  </section>
+
+  <!-- REGISTRO -->
+  <section class="tela" id="t-registro">
+    <button class="btn link" style="width:auto;margin:0 0 6px;padding:4px 0" onclick="mostrar('t-inicio')">← Voltar</button>
+    <h2>Confirmar morte</h2>
+    <div id="reg-animal"></div>
+
+    <label>Causa da morte</label>
+    <div class="causas" id="reg-causas"></div>
+
+    <label for="reg-data">Data da morte</label>
+    <input type="date" id="reg-data">
+
+    <label>Foto do animal <span id="foto-obrig" class="nota"></span></label>
+    <div class="foto-box">
+      <img id="reg-foto-prev" style="display:none" alt="Foto do animal">
+      <button class="btn sec" style="margin-top:0" onclick="document.getElementById('reg-foto').click()" id="btn-foto">📷 Tirar foto</button>
+    </div>
+    <input type="file" id="reg-foto" accept="image/*" capture="environment" style="display:none" onchange="fotoAnimal(this)">
+
+    <label for="reg-obs">Observação <span class="nota">(opcional)</span></label>
+    <textarea id="reg-obs" placeholder="Ex.: encontrado no pasto 3, próximo ao açude"></textarea>
+
+    <div id="reg-erro" class="aviso erro" style="display:none"></div>
+    <button class="btn" onclick="salvar(false)">✔ Registrar morte</button>
+  </section>
+
+  <!-- SUCESSO -->
+  <section class="tela" id="t-sucesso">
+    <div class="sucesso">
+      <div class="ico">✅</div>
+      <h2>Morte registrada</h2>
+      <p id="suc-txt" style="font-size:18px"></p>
+      <div id="suc-estado" class="suc-estado"></div>
+    </div>
+    <button class="btn" onclick="novoLancamento()">Lançar outra morte</button>
+  </section>
+
+  <!-- FILA / SINCRONIZAÇÃO -->
+  <section class="tela" id="t-fila">
+    <h2>Sincronização</h2>
+    <div class="card" id="fila-resumo"></div>
+    <button class="btn" id="btn-sinc" onclick="sincronizar(true)">🔄 Sincronizar agora</button>
+    <h3>Aguardando envio</h3>
+    <div class="card" id="fila-lista"></div>
+    <p class="nota">Os lançamentos ficam guardados neste celular até o servidor confirmar o recebimento.
+      Quando houver internet, o envio é automático.</p>
+  </section>
+
+  <!-- PAINEL -->
+  <section class="tela" id="t-painel">
+    <h2>Painel de mortes</h2>
+    <div class="chips" id="chips-periodo"></div>
+    <select id="f-colab" onchange="S.colab=this.value;desenharPainel()" style="margin-bottom:10px;font-size:16px;padding:11px"></select>
+    <div class="kpis" id="kpis"></div>
+    <div id="painel-corpo">
+      <div id="bloco-colab"><h3>Por colaborador</h3><div class="card" id="g-colab"></div></div>
+      <h3>Por causa</h3><div class="card" id="g-causa"></div>
+      <h3>Por lote</h3><div class="card" id="g-lote"></div>
+      <h3 id="t-meses">Últimos 12 meses</h3><div class="card"><div class="colunas" id="g-meses"></div></div>
+      <h3 id="t-lista">Lançamentos do período</h3><div class="card" id="g-lista"></div>
+    </div>
+    <button class="btn sec" onclick="carregarPainel()">↻ Atualizar painel</button>
+  </section>
+
+  <!-- ADMIN -->
+  <section class="tela" id="t-admin">
+    <h2>Base de animais ativos</h2>
+    <div class="card" id="adm-info"></div>
+    <div id="adm-login">
+      <label for="adm-senha">Senha do administrador</label>
+      <input type="password" id="adm-senha" inputmode="numeric" onkeydown="if(event.key==='Enter')admLogin()">
+      <div id="adm-erro" class="aviso erro" style="display:none"></div>
+      <button class="btn" onclick="admLogin()">Entrar</button>
+    </div>
+    <div id="adm-area" style="display:none">
+      <p class="nota" style="font-size:15px">Envie a planilha de ativo mais recente (.xlsx, .xls ou .csv).
+        Ela <b>substitui</b> a base atual. Os lançamentos de morte não são apagados. Os celulares recebem a base nova
+        automaticamente na próxima vez que tiverem internet.</p>
+      <button class="btn" onclick="document.getElementById('adm-arquivo').click()">📄 Escolher planilha de ativo</button>
+      <input type="file" id="adm-arquivo" accept=".xlsx,.xls,.csv" style="display:none" onchange="admArquivo(this)">
+      <div id="adm-prev"></div>
+      <div id="adm-res"></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button id="nav-lancar" class="ativo" onclick="irPara('t-inicio')"><span class="ico">➕</span>Lançar</button>
+  <button id="nav-fila" onclick="irPara('t-fila')"><span class="ico">🔄</span>Envios</button>
+  <button id="nav-painel" onclick="irPara('t-painel')"><span class="ico">📊</span>Painel</button>
+  <button id="nav-admin" onclick="irPara('t-admin')"><span class="ico">🗂️</span>Base</button>
+</nav>
+
+<div class="carregando" id="carregando"><div class="spin"></div><div id="carregando-txt">Carregando…</div></div>
+<div class="modal-fundo" id="modal"><div class="modal" id="modal-corpo"></div></div>
+<div class="toast" id="toast"></div>
+<div id="leitor-oculto"></div>
+
+<script src="config.js"></script>
+<script src="comum.js"></script>
+<script>
+/* ======================= Estado e utilidades ======================= */
+var S = { pin: '', nome: '', cfg: null, base: null, mortes: {}, pend: {}, animal: null, causa: '', foto: null,
+  termo: '', periodo: 'mes', colab: '', painel: null, adm: '', arq: null, lista: [] };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function agoraLocal() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
+function hojeISO() { return agoraLocal().slice(0, 10); }
+function fmtBR(iso) { var p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso; }
+function fmtHora(iso) { return iso ? fmtBR(iso) + ' ' + String(iso).slice(11, 16) : ''; }
+function online() { return navigator.onLine !== false; }
+
+function carregando(on, txt) { $('carregando-txt').textContent = txt || 'Carregando…'; $('carregando').classList.toggle('on', !!on); }
+function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('on'); }, ms || 3500); }
+function modal(html) { $('modal-corpo').innerHTML = html; $('modal').classList.add('on'); }
+function fecharModal() { $('modal').classList.remove('on'); }
+function carregarScript(url) {
+  return new Promise(function (ok, falha) {
+    if (document.querySelector('script[src="' + url + '"]')) return ok();
+    var s = document.createElement('script'); s.src = url; s.onload = ok;
+    s.onerror = function () { falha(new Error('Não consegui carregar ' + url)); };
+    document.head.appendChild(s);
+  });
+}
+
+function mostrar(id) {
+  document.querySelectorAll('.tela').forEach(function (t) { t.classList.toggle('ativa', t.id === id); });
+  var nav = { 't-inicio': 'nav-lancar', 't-registro': 'nav-lancar', 't-sucesso': 'nav-lancar', 't-fila': 'nav-fila', 't-painel': 'nav-painel', 't-admin': 'nav-admin' }[id];
+  document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('ativo', b.id === nav); });
+  document.querySelector('nav').style.display = id === 't-entrada' ? 'none' : 'flex';
+  $('status').style.display = id === 't-entrada' ? 'none' : 'flex';
+  window.scrollTo(0, 0);
+}
+function irPara(id) {
+  if (!S.cfg) return;
+  mostrar(id);
+  if (id === 't-fila') desenharFila();
+  if (id === 't-painel') carregarPainel();
+  if (id === 't-admin') admInfo();
+}
+
+/* ======================= Início do app ======================= */
+async function iniciarApp() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+    navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.tipo === 'fila') { atualizarStatus(); if (e.data.r && e.data.r.enviados) toast(e.data.r.enviados + ' lançamento(s) enviados ✔'); } });
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+
+  S.nome = (await CM.kv.get('nome')) || '';
+  S.pin = (await CM.kv.get('pin')) || '';
+  S.cfg = (await CM.kv.get('cfg')) || null;
+  S.base = (await CM.kv.get('base')) || null;
+  S.mortes = (await CM.kv.get('mortes')) || {};
+
+  $('capa-nome').textContent = nomeFazenda(); $('entrada-nome').textContent = nomeFazenda();
+  if (S.cfg && S.nome && S.base) {
+    await atualizarStatus(); aplicarCfg(); mostrar('t-inicio'); fecharCapaDepois();
+    atualizarDoServidor();
+  } else {
+    $('in-nome').value = S.nome; $('in-pin').value = S.pin;
+    $('h-sub').textContent = 'Primeiro acesso';
+    mostrar('t-entrada'); fecharCapaDepois();
+  }
+  window.addEventListener('online', function () { atualizarStatus(); atualizarDoServidor(); });
+  window.addEventListener('offline', function () { atualizarStatus(); });
+  setInterval(function () { if (online()) sincronizar(false); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && online()) atualizarDoServidor(); });
+  prepararInstalacao();
+}
+
+function nomeFazenda() {
+  var n = String(self.NOME_FAZENDA || (S.cfg && S.cfg.fazenda) || 'Fazenda').trim();
+  return n.replace(/^fazenda\s+/i, '');
+}
+function aplicarCfg() {
+  var r = rebanho();
+  $('h-fazenda').textContent = nomeFazenda();
+  $('h-sub').textContent = 'Controle de Mortes' + (r ? ' · ' + r.total.toLocaleString('pt-BR') + ' animais' : '');
+  $('saudacao').textContent = 'Olá, ' + (S.nome || '').split(' ')[0] + '! Lançar morte:';
+  desenharRebanho(r);
+}
+
+/** Rebanho atual = animais da planilha de ativo menos os que já têm morte lançada (enviada ou aguardando envio). */
+function rebanho() {
+  var b = S.base; if (!b || !b.linhas) return null;
+  var cab = b.cab.map(semAcento), testes = [
+    function (h) { return h.indexOf('categ') === 0; }, function (h) { return h === 'era' || h.indexOf('faixa etaria') >= 0; },
+    function (h) { return h === 'sexo'; }], ic = -1;
+  for (var i = 0; i < testes.length && ic < 0; i++) ic = cab.findIndex(testes[i]);
+  var desc = 0, cats = {};
+  for (var j = 0; j < b.linhas.length; j++) {
+    var k = CM.normBrinco(b.linhas[j][b.idx]);
+    if (S.mortes[k] || S.pend[k]) { desc++; continue; }
+    if (ic >= 0) { var c = String(b.linhas[j][ic] || '').trim() || 'Outros'; cats[c] = (cats[c] || 0) + 1; }
+  }
+  var lista = Object.keys(cats).map(function (c) { return [c, cats[c]]; }).sort(function (x, y) { return y[1] - x[1]; });
+  // mortes no mês (servidor + aguardando envio)
+  var mesAtual = hojeISO().slice(0, 7), noMes = 0, vistos = {};
+  Object.keys(S.mortes).forEach(function (k) { var d = String(S.mortes[k].data || ''); if (d.slice(6, 10) + '-' + d.slice(3, 5) === mesAtual) { noMes++; vistos[k] = 1; } });
+  Object.keys(S.pend).forEach(function (k) { if (!vistos[k] && String(S.pend[k].dataMorte).slice(0, 7) === mesAtual) noMes++; });
+  return { total: b.linhas.length - desc, desc: desc, cats: lista, colCat: ic >= 0 ? b.cab[ic] : '', noMes: noMes, pend: Object.keys(S.pend).length };
+}
+function desenharRebanho(r) {
+  r = r || rebanho();
+  if (!r) { $('rebanho').style.display = 'none'; return; }
+  $('rebanho').style.display = 'block';
+  var cats = r.cats.slice(0, 6);
+  $('rebanho').innerHTML = '<div class="t">REBANHO NA FAZENDA</div>' +
+    '<div class="n">' + r.total.toLocaleString('pt-BR') + ' <small>animais</small></div>' +
+    '<div class="info">Base recebida no celular em ' + (S.base.baixadaEm ? fmtBR(S.base.baixadaEm) : '—') +
+      (r.desc ? ' · ' + r.desc + ' morte(s) já descontada(s)' : '') + '</div>' +
+    (cats.length ? '<div class="cats">' + cats.map(function (c) { return '<span>' + esc(c[0]) + ' <b>' + c[1].toLocaleString('pt-BR') + '</b></span>'; }).join('') + '</div>' : '') +
+    '<div class="mes"><span>☠ Mortes este mês</span><span>' + r.noMes + '</span></div>';
+  $('capa-num').textContent = r.total.toLocaleString('pt-BR');
+  $('capa-reb').style.display = 'block';
+}
+
+/* ======================= Capa ======================= */
+var capaInicio = Date.now(), capaFechada = false;
+function fecharCapa() { if (capaFechada) return; capaFechada = true; $('capa').classList.add('sai'); }
+function fecharCapaDepois() { setTimeout(fecharCapa, Math.max(0, 1800 - (Date.now() - capaInicio))); }
+
+/** Busca configuração e base nova (se mudou) e envia a fila. Silencioso quando sem internet. */
+var atualizando = null;
+function atualizarDoServidor() {
+  if (atualizando || !online()) return atualizando;
+  atualizando = (async function () {
+    try {
+      var cfg = await CM.api('iniciar', { pin: S.pin }, 20000);
+      S.cfg = cfg; await CM.kv.set('cfg', cfg);
+      await baixarBase();
+      aplicarCfg();
+    } catch (e) {
+      if (!e.rede) toast(e.message, 5000);
+    }
+    await sincronizar(false);
+  })().finally(function () { atualizando = null; });
+  return atualizando;
+}
+
+async function baixarBase() {
+  var versao = S.base ? S.base.versao : '';
+  var r = await CM.api('base', { pin: S.pin, versao: versao }, 90000);
+  var mapa = {};
+  (r.mortes || []).forEach(function (m) { mapa[m[0]] = { data: m[1], causa: m[2] }; });
+  S.mortes = mapa; await CM.kv.set('mortes', mapa);
+  if (!r.mesma) {
+    S.base = { versao: r.versao, cab: r.cab, idx: r.idx, lote: r.lote, linhas: r.linhas, baixadaEm: agoraLocal() };
+    await CM.kv.set('base', S.base);
+  }
+}
+
+async function entrar() {
+  var nome = $('in-nome').value.trim(), pin = $('in-pin').value.trim();
+  var erro = function (m) { var e = $('entrada-erro'); e.textContent = m; e.style.display = 'block'; };
+  if (nome.length < 2) return erro('Digite seu nome.');
+  carregando(true, 'Baixando a base de animais…');
+  try {
+    var cfg = await CM.api('iniciar', { pin: pin }, 30000);
+    S.pin = pin; S.cfg = cfg;
+    await baixarBase();
+    S.nome = nome;
+    await CM.kv.set('nome', nome); await CM.kv.set('pin', pin); await CM.kv.set('cfg', cfg);
+    carregando(false);
+    $('entrada-erro').style.display = 'none';
+    await atualizarStatus(); aplicarCfg(); mostrar('t-inicio');
+  } catch (e) {
+    carregando(false);
+    erro(e.rede ? 'Sem internet. No primeiro acesso o celular precisa de conexão (Wi-Fi da sede) para baixar a base.' : e.message);
+  }
+}
+
+/* ======================= Status e sincronização ======================= */
+async function atualizarStatus(progresso) {
+  var itens = await CM.fila.todos();
+  S.pend = {}; itens.forEach(function (it) { S.pend[CM.normBrinco(it.brinco)] = it; });
+  var n = itens.length, b = $('status'), t;
+  b.classList.toggle('off', !online());
+  b.classList.toggle('pend', online() && n > 0);
+  if (progresso) t = 'Enviando ' + progresso;
+  else if (!online()) t = 'Sem internet' + (n ? ' · ' + n + ' aguardando envio' : ' · lançamentos ficam no celular');
+  else t = n ? n + ' aguardando envio' : 'Tudo enviado';
+  $('status-txt').textContent = t;
+  if (S.base && S.cfg) desenharRebanho();
+  if ($('t-fila').classList.contains('ativa')) desenharFila(itens);
+  return n;
+}
+
+async function sincronizar(manual) {
+  var n = await CM.fila.contar();
+  if (!n) { if (manual) toast('Nada para enviar. Tudo em dia ✔'); return atualizarStatus(); }
+  if (!online()) { if (manual) toast('Sem internet agora. Vai enviar sozinho quando a conexão voltar.', 4500); return atualizarStatus(); }
+  var r = await CM.enviarFila(function (i, tot) { atualizarStatus(i + ' de ' + tot + '…'); });
+  await atualizarStatus();
+  if (r.enviados) {
+    toast(r.enviados + ' lançamento(s) enviados ✔');
+    CM.api('base', { pin: S.pin, versao: S.base && S.base.versao }, 60000).then(function (x) {
+      var mapa = {}; (x.mortes || []).forEach(function (m) { mapa[m[0]] = { data: m[1], causa: m[2] }; });
+      S.mortes = mapa; CM.kv.set('mortes', mapa); aplicarCfg();
+    }).catch(function () {});
+  }
+  if (manual && r.semRede) toast('Não consegui falar com o servidor. Tento de novo sozinho.', 4500);
+  if (manual && r.erros) toast(r.erros + ' lançamento(s) com problema. Veja a lista.', 4500);
+  return r;
+}
+
+function pedirSyncEmSegundoPlano() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.ready.then(function (reg) { if (reg.sync) return reg.sync.register('enviar-mortes'); }).catch(function () {});
+}
+
+async function desenharFila(itens) {
+  itens = itens || await CM.fila.todos();
+  var ult = await CM.kv.get('ultimoEnvio');
+  $('fila-resumo').innerHTML = (online() ? '🟢 Com internet' : '🔴 Sem internet') + '<br><b>' + itens.length + '</b> lançamento(s) guardados no celular' +
+    '<div class="nota">' + (ult ? 'Último envio: ' + fmtHora(ult) : 'Nenhum envio feito ainda neste celular') + '</div>';
+  $('fila-lista').innerHTML = itens.length ? itens.map(function (it) {
+    return '<div class="reg item-fila"><div><b>' + esc(it.brinco) + '</b> · ' + esc(it.causa) +
+      '<div class="d">Lançado ' + fmtHora(it.criadoEm) + (it.fotoBase64 ? ' · com foto' : '') + '</div>' +
+      (it.erro ? '<div class="e">⚠ ' + esc(it.erro) + '</div>' : '') + '</div>' +
+      (it.erro ? '<button class="btn sec mini" onclick="excluirItem(\'' + esc(it.idLocal) + '\')">Excluir</button>' : '') + '</div>';
+  }).join('') : '<div class="vazio">Nenhum lançamento pendente ✔</div>';
+}
+function excluirItem(id) {
+  modal('<h2>Excluir lançamento?</h2><p>Ele ainda não foi enviado e será apagado deste celular. Não dá para desfazer.</p>' +
+    '<button class="btn sec" onclick="fecharModal()">Cancelar</button>' +
+    '<button class="btn" style="background:var(--erro)" onclick="fecharModal();CM.fila.del(\'' + id + '\').then(function(){atualizarStatus();desenharFila();})">Excluir</button>');
+}
+
+/* ======================= Instalar na tela inicial ======================= */
+var promptInstalar = null;
+function prepararInstalacao() {
+  var dica = $('dica-instalar');
+  var instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (instalado) return;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); promptInstalar = e;
+    dica.innerHTML = '📲 Instale o app neste celular para abrir sem internet. <button class="btn mini" style="margin-top:8px" onclick="instalar()">Instalar app</button>';
+    dica.style.display = 'block';
+  });
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+    dica.innerHTML = '📲 Para usar sem internet: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.';
+    dica.style.display = 'block';
+  }
+}
+function instalar() { if (promptInstalar) { promptInstalar.prompt(); promptInstalar = null; $('dica-instalar').style.display = 'none'; } }
+
+/* ======================= Leitura do brinco pela foto (offline) ======================= */
+function arquivoParaImagem(file) {
+  return new Promise(function (ok, falha) {
+    var url = URL.createObjectURL(file); var img = new Image();
+    img.onload = function () { ok(img); }; img.onerror = function () { falha(new Error('Foto inválida')); };
+    img.src = url;
+  });
+}
+function canvasDe(img, max, cinza) {
+  var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  var f = Math.min(1, max / Math.max(w, h));
+  var c = document.createElement('canvas'); c.width = Math.round(w * f); c.height = Math.round(h * f);
+  var g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+  if (cinza) {
+    var d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+    for (var i = 0; i < p.length; i += 4) {
+      var y = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+      y = y < 128 ? Math.max(0, y * 0.7) : Math.min(255, y * 1.2);
+      p[i] = p[i + 1] = p[i + 2] = y;
+    }
+    g.putImageData(d, 0, 0);
+  }
+  return c;
+}
+function recortarCentro(c, frac) {
+  var w = Math.round(c.width * frac), h = Math.round(c.height * frac);
+  var r = document.createElement('canvas'); r.width = w; r.height = h;
+  r.getContext('2d').drawImage(c, (c.width - w) / 2, (c.height - h) / 2, w, h, 0, 0, w, h);
+  return r;
+}
+async function lerCodigoBarras(file, img) {
+  if ('BarcodeDetector' in window) {
+    try { var r = await new BarcodeDetector().detect(canvasDe(img, 1600, false)); if (r && r.length) return r[0].rawValue; } catch (e) {}
+  }
+  try {
+    await carregarScript('lib/html5-qrcode.min.js');
+    var leitor = new Html5Qrcode('leitor-oculto');
+    var txt = await leitor.scanFile(file, false);
+    try { leitor.clear(); } catch (e) {}
+    if (txt) return txt;
+  } catch (e) {}
+  return '';
+}
+async function lerNumeroImpresso(img) {
+  await carregarScript('lib/tesseract.min.js');
+  var raiz = new URL('./', location.href).href;
+  var worker = await Tesseract.createWorker('eng', 1, {
+    workerPath: raiz + 'lib/worker.min.js', corePath: raiz + 'ocr/', langPath: raiz + 'ocr', workerBlobURL: false
+  });
+  // várias tentativas: imagem inteira e só o centro (onde normalmente está o brinco), em linha única e texto solto
+  var cinza = canvasDe(img, 1400, true), cor = canvasDe(img, 1400, false), centro = recortarCentro(cinza, 0.6);
+  var tentativas = [[cinza, '7'], [centro, '7'], [centro, '11'], [cor, '11'], [cinza, '6'], [cinza, '3']];
+  try {
+    for (var i = 0; i < tentativas.length; i++) {
+      await worker.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: tentativas[i][1] });
+      var r = await worker.recognize(tentativas[i][0]);
+      var nums = (r.data.text || '').match(/\d{3,}/g) || [];
+      nums.sort(function (a, b) { return b.length - a.length; });
+      if (nums[0]) return nums[0];
+    }
+    return '';
+  } finally { try { await worker.terminate(); } catch (e) {} }
+}
+async function lerBrinco(input) {
+  var file = input.files && input.files[0]; input.value = '';
+  if (!file) return;
+  $('lido-foto').textContent = '';
+  carregando(true, 'Lendo o brinco…');
+  try {
+    var img = await arquivoParaImagem(file);
+    var cod = await lerCodigoBarras(file, img), origem = 'código de barras';
+    if (!cod) { carregando(true, 'Lendo o número do brinco…'); cod = await lerNumeroImpresso(img); origem = 'número impresso'; }
+    carregando(false);
+    if (!cod) { toast('Não consegui ler o brinco. Digite o número.', 4500); $('in-busca').focus(); return; }
+    $('in-busca').value = cod;
+    $('lido-foto').innerHTML = '📷 Lido pelo ' + origem + ': <b>' + esc(cod) + '</b>. Confira se está certo.';
+    buscar();
+  } catch (e) {
+    carregando(false); toast('Não consegui ler o brinco. Digite o número.', 4500); $('in-busca').focus();
+  }
+}
+
+/* ======================= Busca (na base guardada no celular) ======================= */
+function camposDe(linha) {
+  var b = S.base;
+  return b.cab.map(function (h, i) { return [h, linha[i]]; })
+    .filter(function (p, i) { return i !== b.idx && p[0] && String(p[1] == null ? '' : p[1]).trim() !== ''; });
+}
+function morteDe(brinco) {
+  var k = CM.normBrinco(brinco);
+  if (S.pend[k]) return { data: fmtBR(S.pend[k].dataMorte), causa: S.pend[k].causa, pendente: true };
+  return S.mortes[k] || null;
+}
+function procurar(termo) {
+  var alvo = CM.normBrinco(termo), b = S.base;
+  if (!alvo || !b) return [];
+  var exatos = [], parecidos = [];
+  for (var i = 0; i < b.linhas.length; i++) {
+    var r = b.linhas[i], n = CM.normBrinco(r[b.idx]);
+    if (n === alvo) exatos.push(r);
+    else if (alvo.length >= 2 && n.indexOf(alvo) >= 0 && parecidos.length < 30) parecidos.push(r);
+  }
+  parecidos.sort(function (x, y) { return CM.normBrinco(x[b.idx]).length - CM.normBrinco(y[b.idx]).length; });
+  return exatos.concat(parecidos).slice(0, 20).map(function (r) {
+    var br = String(r[b.idx]).trim();
+    return { brinco: br, exato: CM.normBrinco(br) === alvo, lote: b.lote >= 0 ? r[b.lote] : '', campos: camposDe(r), morte: morteDe(br), encontrado: true };
+  });
+}
+function camposHtml(campos, max) {
+  var c = (campos || []).slice(0, max || 6);
+  if (!c.length) return '';
+  return '<dl class="campos">' + c.map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('') + '</dl>';
+}
+function avisoMorte(m) {
+  return m ? '<div class="aviso">⚠ Morte já lançada em ' + esc(m.data) + ' (' + esc(m.causa) + ')' + (m.pendente ? ' · aguardando envio' : '') + '</div>' : '';
+}
+var timerBusca = null;
+function buscaDigitando() {
+  clearTimeout(timerBusca);
+  if ($('in-busca').value.trim().length >= 3) timerBusca = setTimeout(buscar, 350);
+}
+function buscar() {
+  var termo = $('in-busca').value.trim();
+  if (!termo) { $('in-busca').focus(); return; }
+  S.termo = termo;
+  var lista = S.lista = procurar(termo);
+  var h = '';
+  if (!lista.length) h += '<div class="aviso">Nenhum animal com o número <b>' + esc(termo) + '</b> na base de ativos.</div>';
+  else h += '<p class="nota">Toque no animal certo:</p>' + lista.map(function (a, i) {
+    return '<div class="card animal" onclick="escolher(' + i + ')">' +
+      '<div class="num">' + esc(a.brinco) + (a.exato ? '<span class="exato">número exato</span>' : '') + '</div>' +
+      camposHtml(a.campos, 5) + avisoMorte(a.morte) + '</div>';
+  }).join('');
+  h += '<button class="btn link" onclick="foraDaBase()">Não achou o animal? Lançar o nº ' + esc(termo) + ' mesmo assim</button>';
+  $('resultados').innerHTML = h;
+}
+function escolher(i) { $('in-busca').blur(); abrirRegistro(S.lista[i]); }
+function foraDaBase() {
+  modal('<h2>Animal fora da base</h2><p>O número <b>' + esc(S.termo) + '</b> não está na base de ativos. ' +
+    'O lançamento será feito e ficará marcado para conferência quando a base for atualizada.</p>' +
+    '<button class="btn" onclick="fecharModal();abrirRegistro({brinco:S.termo,encontrado:false,campos:[],lote:\'\',morte:morteDe(S.termo)})">Continuar</button>' +
+    '<button class="btn sec" onclick="fecharModal()">Cancelar</button>');
+}
+
+/* ======================= Registro (salva no celular e envia quando puder) ======================= */
+function abrirRegistro(animal) {
+  S.animal = animal; S.causa = ''; S.foto = null;
+  var h = '<div class="card"><div class="animal"><div class="num">' + esc(animal.brinco) + '</div>' + camposHtml(animal.campos, 8) + '</div></div>';
+  if (!animal.encontrado) h += '<div class="aviso">Este número não está na base de ativos. Vai para conferência.</div>';
+  h += avisoMorte(animal.morte);
+  $('reg-animal').innerHTML = h;
+  $('reg-causas').innerHTML = S.cfg.causas.map(function (c, i) {
+    return '<button class="causa" data-i="' + i + '" onclick="escolherCausa(' + i + ')">' + esc(c) + '</button>';
+  }).join('');
+  $('reg-data').value = hojeISO(); $('reg-data').max = hojeISO();
+  $('reg-obs').value = '';
+  $('reg-foto-prev').style.display = 'none'; $('btn-foto').textContent = '📷 Tirar foto';
+  $('foto-obrig').textContent = S.cfg.fotoObrigatoria ? '(obrigatória)' : '(opcional)';
+  $('reg-erro').style.display = 'none';
+  mostrar('t-registro');
+}
+function escolherCausa(i) {
+  S.causa = S.cfg.causas[i];
+  document.querySelectorAll('.causa').forEach(function (b) { b.classList.toggle('sel', Number(b.dataset.i) === i); });
+}
+async function fotoAnimal(input) {
+  var file = input.files && input.files[0]; input.value = '';
+  if (!file) return;
+  carregando(true, 'Preparando a foto…');
+  try {
+    var img = await arquivoParaImagem(file);
+    var url = canvasDe(img, 1280, false).toDataURL('image/jpeg', 0.72);
+    S.foto = url.split(',')[1];
+    $('reg-foto-prev').src = url; $('reg-foto-prev').style.display = 'block';
+    $('btn-foto').textContent = '📷 Tirar outra foto';
+  } catch (e) { toast('Não consegui abrir a foto. Tente de novo.'); }
+  carregando(false);
+}
+function erroReg(msg) { var e = $('reg-erro'); e.textContent = msg; e.style.display = 'block'; e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+async function salvar(confirmarDuplicado) {
+  if (!S.causa) return erroReg('Escolha a causa da morte.');
+  if (!$('reg-data').value) return erroReg('Informe a data da morte.');
+  if (S.cfg.fotoObrigatoria && !S.foto) return erroReg('Tire a foto do animal.');
+  $('reg-erro').style.display = 'none';
+  var a = S.animal, m = morteDe(a.brinco);
+  if (m && !confirmarDuplicado) {
+    modal('<h2>Morte já lançada</h2><p>O animal <b>' + esc(a.brinco) + '</b> já tem morte lançada em <b>' + esc(m.data) +
+      '</b> (' + esc(m.causa) + '). Lançar de novo?</p>' +
+      '<button class="btn sec" onclick="fecharModal()">Não, cancelar</button>' +
+      '<button class="btn" onclick="fecharModal();salvar(true)">Sim, lançar de novo</button>');
+    return;
+  }
+  var item = {
+    idLocal: 'C' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase(),
+    criadoEm: agoraLocal(), brinco: a.brinco, encontrado: !!a.encontrado, lote: a.lote || '',
+    causa: S.causa, observacao: $('reg-obs').value.trim(), dataMorte: $('reg-data').value,
+    colaborador: S.nome, fotoBase64: S.foto || '', confirmarDuplicado: !!confirmarDuplicado
+  };
+  try {
+    await CM.fila.add(item);
+    S.mortes[CM.normBrinco(item.brinco)] = { data: fmtBR(item.dataMorte), causa: item.causa };
+    CM.kv.set('mortes', S.mortes);
+  } catch (e) {
+    return erroReg('Não consegui guardar no celular (memória cheia?). ' + e.message);
+  }
+  await atualizarStatus();
+  pedirSyncEmSegundoPlano();
+  $('suc-txt').innerHTML = 'Brinco <b>' + esc(a.brinco) + '</b><br>' + esc(S.causa) + ' · ' + fmtBR(item.dataMorte);
+  $('suc-estado').innerHTML = online() ? '🔄 Enviando…' : '📱 Guardado no celular. Será enviado quando tiver internet.';
+  mostrar('t-sucesso');
+  if (online()) {
+    var r = await sincronizar(false);
+    var aindaNaFila = (await CM.fila.todos()).some(function (x) { return x.idLocal === item.idLocal; });
+    if ($('t-sucesso').classList.contains('ativa'))
+      $('suc-estado').innerHTML = aindaNaFila ? '📱 Guardado no celular. Será enviado quando a conexão melhorar.' : '☁️ Enviado para o servidor ✔';
+  }
+}
+function novoLancamento() {
+  $('in-busca').value = ''; $('resultados').innerHTML = ''; $('lido-foto').textContent = '';
+  S.animal = null; mostrar('t-inicio');
+}
+
+/* ======================= Painel (precisa de internet) ======================= */
+var PERIODOS = [['mes', 'Este mês'], ['mesant', 'Mês passado'], ['3m', '3 meses'], ['ano', 'Este ano'], ['12m', '12 meses']];
+function intervalo(p, hoje) {
+  var y = +hoje.slice(0, 4), m = +hoje.slice(5, 7);
+  function iso(y, m, d) { return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+  function menos(n) { var mm = m - n, yy = y; while (mm < 1) { mm += 12; yy--; } return [yy, mm]; }
+  if (p === 'mes') return [iso(y, m, 1), hoje];
+  if (p === 'mesant') { var a = menos(1); return [iso(a[0], a[1], 1), iso(a[0], a[1], 31)]; }
+  if (p === '3m') { var b = menos(2); return [iso(b[0], b[1], 1), hoje]; }
+  if (p === 'ano') return [iso(y, 1, 1), hoje];
+  var c = menos(11); return [iso(c[0], c[1], 1), hoje];
+}
+function carregarPainel() {
+  $('kpis').innerHTML = '<div class="vazio" style="grid-column:1/3">Carregando…</div>';
+  $('painel-corpo').style.display = S.painel ? 'block' : 'none';
+  CM.api('painel', { pin: S.pin }).then(function (d) { S.painel = d; $('painel-corpo').style.display = 'block'; desenharPainel(); })
+    .catch(function (e) {
+      var msg = e.rede ? 'Sem internet. O painel precisa de conexão para mostrar os dados do servidor.' : e.message;
+      if (S.painel) { desenharPainel(); toast(msg, 4500); }
+      else $('kpis').innerHTML = '<div class="aviso" style="grid-column:1/3">' + esc(msg) + '</div>';
+    });
+}
+function contar(lista, campo) {
+  var m = {}; lista.forEach(function (r) { m[r[campo]] = (m[r[campo]] || 0) + 1; });
+  return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+}
+function barras(pares, max) {
+  if (!pares.length) return '<div class="vazio">Nenhuma morte no período</div>';
+  var topo = pares[0][1];
+  return pares.slice(0, max || 12).map(function (p) {
+    return '<div class="barra"><div class="rot"><span>' + esc(p[0]) + '</span><span>' + p[1] + '</span></div>' +
+      '<div class="fundo"><div class="cheio" style="width:' + (100 * p[1] / topo).toFixed(1) + '%"></div></div></div>';
+  }).join('');
+}
+function barrasClicaveis(pares) {
+  if (!pares.length) return '<div class="vazio">Nenhum lançamento no período</div>';
+  var topo = pares[0][1];
+  return pares.map(function (p) {
+    return '<div class="barra" style="cursor:pointer" data-c="' + esc(p[0]) + '" onclick="S.colab=this.dataset.c;desenharPainel();document.getElementById(\'g-lista\').scrollIntoView({behavior:\'smooth\'})">' +
+      '<div class="rot"><span>' + esc(p[0] || 'Sem nome') + ' ›</span><span>' + p[1] + '</span></div>' +
+      '<div class="fundo"><div class="cheio" style="width:' + (100 * p[1] / topo).toFixed(1) + '%"></div></div></div>';
+  }).join('');
+}
+function desenharPainel() {
+  var d = S.painel; if (!d) return;
+  $('chips-periodo').innerHTML = PERIODOS.map(function (p) {
+    return '<button class="chip' + (S.periodo === p[0] ? ' sel' : '') + '" onclick="S.periodo=\'' + p[0] + '\';desenharPainel()">' + p[1] + '</button>';
+  }).join('');
+  var iv = intervalo(S.periodo, d.hoje);
+  var nomes0 = {}; d.registros.forEach(function (r) { if (r.colaborador) nomes0[r.colaborador] = 1; });
+  var colabs = Object.keys(nomes0).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+  if (S.colab && colabs.indexOf(S.colab) < 0) S.colab = '';
+  $('f-colab').innerHTML = '<option value="">👥 Todos os colaboradores</option>' + colabs.map(function (c) {
+    return '<option' + (S.colab === c ? ' selected' : '') + ' value="' + esc(c) + '">👤 ' + esc(c) + '</option>'; }).join('');
+  var noPeriodo = d.registros.filter(function (r) { return r.data >= iv[0] && r.data <= iv[1]; });
+  $('bloco-colab').style.display = S.colab ? 'none' : 'block';
+  $('g-colab').innerHTML = barrasClicaveis(contar(noPeriodo, 'colaborador'));
+  var lista = noPeriodo.filter(function (r) { return !S.colab || r.colaborador === S.colab; })
+    .sort(function (a, b) { return a.data < b.data ? 1 : -1; });
+  var conferir = lista.filter(function (r) { return /NÃO|DUPLICADO/.test(r.situacao); }).length;
+  var taxa = d.rebanho ? (100 * lista.length / (d.rebanho + lista.length)) : 0;
+  $('kpis').innerHTML =
+    '<div class="kpi"><div class="v">' + lista.length + '</div><div class="r">Mortes no período</div></div>' +
+    (S.colab
+      ? '<div class="kpi"><div class="v" style="font-size:20px;padding:6px 0">' + (lista[0] ? fmtBR(lista[0].data) : '—') + '</div><div class="r">Morte mais recente lançada</div></div>'
+      : '<div class="kpi"><div class="v">' + taxa.toFixed(2).replace('.', ',') + '%</div><div class="r">Mortalidade no período</div></div>') +
+    '<div class="kpi"><div class="v">' + d.rebanho.toLocaleString('pt-BR') + '</div><div class="r">Animais ativos na base</div></div>' +
+    '<div class="kpi"><div class="v" style="color:' + (conferir ? 'var(--alerta)' : 'inherit') + '">' + conferir + '</div><div class="r">Para conferir</div></div>';
+  $('t-meses').textContent = 'Últimos 12 meses' + (S.colab ? ' · ' + S.colab : '');
+  $('t-lista').textContent = S.colab ? 'Lançamentos de ' + S.colab : 'Lançamentos do período';
+  $('g-causa').innerHTML = barras(contar(lista, 'causa'));
+  $('g-lote').innerHTML = barras(contar(lista, 'lote'), 15);
+  var meses = [], y = +d.hoje.slice(0, 4), m = +d.hoje.slice(5, 7);
+  for (var i = 11; i >= 0; i--) { var mm = m - i, yy = y; while (mm < 1) { mm += 12; yy--; } meses.push(yy + '-' + String(mm).padStart(2, '0')); }
+  var nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  var base12 = d.registros.filter(function (r) { return !S.colab || r.colaborador === S.colab; });
+  var cont = meses.map(function (k) { return base12.filter(function (r) { return r.data.slice(0, 7) === k; }).length; });
+  var topo = Math.max.apply(null, cont.concat([1]));
+  $('g-meses').innerHTML = meses.map(function (k, i) {
+    return '<div class="c"><div class="n">' + (cont[i] || '') + '</div><div class="b" style="height:' + (85 * cont[i] / topo).toFixed(1) + '%"></div>' +
+      '<div class="m">' + nomes[+k.slice(5, 7) - 1] + '</div></div>';
+  }).join('');
+  $('g-lista').innerHTML = lista.length ? lista.slice(0, 50).map(function (r) {
+    var alerta = /DUPLICADO/.test(r.situacao) ? 'duplicado?' : (/NÃO/.test(r.situacao) ? 'fora da base' : '');
+    return '<div class="reg"><div><b>' + esc(r.brinco) + '</b> · ' + esc(r.causa) +
+      '<div class="d">Morte ' + fmtBR(r.data) + ' · ' + esc(r.lote) + ' · 👤 ' + esc(r.colaborador) + (r.lancado ? ' (lançou ' + esc(r.lancado) + ')' : '') +
+      (r.obs ? '<br>📝 ' + esc(r.obs) : '') +
+      (alerta ? ' · <span style="color:var(--alerta)">' + alerta + '</span>' : '') + '</div></div>' +
+      (r.foto ? '<a href="' + esc(r.foto) + '" target="_blank" rel="noopener">Foto ›</a>' : '') + '</div>';
+  }).join('') + (lista.length > 50 ? '<p class="nota">Mostrando os 50 mais recentes. Todos estão na aba Mortes da planilha.</p>' : '')
+    : '<div class="vazio">Nenhuma morte no período</div>';
+}
+
+/* ======================= Admin: atualizar base (precisa de internet) ======================= */
+function admInfo() {
+  var n = S.base ? S.base.linhas.length : 0;
+  $('adm-info').innerHTML = '<b>' + n.toLocaleString('pt-BR') + '</b> animais na base deste celular<br><span class="nota">' +
+    (S.cfg.ultimaAtualizacao ? 'Última atualização no servidor: ' + esc(S.cfg.ultimaAtualizacao) : 'Base ainda não atualizada pelo app') + '</span>';
+}
+function admLogin() {
+  var s = $('adm-senha').value.trim(); if (!s) return;
+  var erro = function (m) { var e = $('adm-erro'); e.textContent = m; e.style.display = 'block'; };
+  carregando(true, 'Verificando…');
+  CM.api('verificarAdmin', { senha: s }).then(function () {
+    carregando(false); S.adm = s;
+    $('adm-login').style.display = 'none'; $('adm-area').style.display = 'block';
+  }).catch(function (e) { carregando(false); erro(e.rede ? 'Sem internet. A atualização da base precisa de conexão.' : e.message); });
+}
+var BRINCO_CAB = ['brinco', 'numero', 'n°', 'nº', 'no', 'num', 'codigo', 'cod', 'identificacao', 'id', 'animal', 'sisbov', 'manejo', 'rgn', 'rgd'];
+function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+function detectarBrinco(cab) {
+  var n = cab.map(semAcento), i, j;
+  for (i = 0; i < BRINCO_CAB.length; i++) { j = n.indexOf(BRINCO_CAB[i]); if (j >= 0) return j; }
+  for (i = 0; i < BRINCO_CAB.length; i++) { if (BRINCO_CAB[i].length < 4) continue; for (j = 0; j < n.length; j++) if (n[j].indexOf(BRINCO_CAB[i]) >= 0) return j; }
+  return 0;
+}
+function textoCelula(v) {
+  if (v == null) return '';
+  if (v instanceof Date) {
+    if (isNaN(v)) return '';
+    return String(v.getDate()).padStart(2, '0') + '/' + String(v.getMonth() + 1).padStart(2, '0') + '/' + v.getFullYear();
+  }
+  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(v).replace('.', ',');
+  return String(v).trim();
+}
+
+/** Planilha de ativo exportada do sistema de gestão (colunas sisbov, categoria_animal, local_atual…):
+ *  fica só com as colunas úteis no campo, com nomes claros. */
+var FORMATO_GESTAO = [
+  ['sisbov', 'Brinco SISBOV'], ['categoria_animal', 'Categoria'], ['raca', 'Raça'], ['era', 'Era (meses)'],
+  ['local_atual', 'Lote / Local'], ['retiro_atual', 'Retiro'], ['ultimo_peso', 'Último peso (kg)'],
+  ['dt_ultimo_peso', 'Data último peso'], ['sistema_produtivo', 'Sistema'], ['rebanho', 'Rebanho'],
+  ['dt_entrada', 'Entrada'], ['dt_nascimento', 'Nascimento'], ['animal_id', 'ID animal'], ['chip', 'Chip'],
+  ['fazenda', 'Fazenda']
+];
+function converterFormatoGestao(cab, dados) {
+  var n = cab.map(semAcento);
+  if (n.indexOf('sisbov') < 0 || n.indexOf('categoria_animal') < 0) return null;
+  var iStatus = n.indexOf('status');
+  var usar = FORMATO_GESTAO.map(function (p) { return [n.indexOf(p[0]), p[1]]; }).filter(function (p) { return p[0] >= 0; });
+  var ativos = dados.filter(function (r) { return iStatus < 0 || !r[iStatus] || semAcento(r[iStatus]) === 'ativo'; });
+  return {
+    cab: usar.map(function (p) { return p[1]; }),
+    dados: ativos.map(function (r) { return usar.map(function (p) { return r[p[0]] || ''; }); }),
+    nota: 'Planilha do sistema de gestão reconhecida: ' + cab.length + ' colunas → ' + usar.length + ' colunas úteis' +
+      (ativos.length < dados.length ? ' · ' + (dados.length - ativos.length) + ' animal(is) com status diferente de ATIVO ignorado(s)' : '')
+  };
+}
+async function admArquivo(input) {
+  var file = input.files && input.files[0]; input.value = '';
+  if (!file) return;
+  $('adm-res').innerHTML = '';
+  carregando(true, 'Lendo a planilha…');
+  try {
+    await carregarScript('lib/xlsx.full.min.js');
+    // CSV é lido como texto (mantém acentos e números longos como o SISBOV); Excel lê os valores reais das células
+    var ehCsv = /\.(csv|txt)$/i.test(file.name);
+    var wb = ehCsv ? XLSX.read(await file.text(), { type: 'string', raw: true })
+                   : XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+    var ws = wb.Sheets[wb.SheetNames[0]];
+    var linhas = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: false })
+      .map(function (r) { return r.map(textoCelula); });
+    var iCab = linhas.findIndex(function (r) { return r.filter(Boolean).length >= 2; });
+    if (iCab < 0) throw new Error('Não encontrei o cabeçalho na primeira aba da planilha.');
+    var cab = linhas[iCab], ult = cab.length;
+    while (ult > 0 && !cab[ult - 1]) ult--;
+    cab = cab.slice(0, ult).map(function (h, i) { return h || ('Coluna ' + (i + 1)); });
+    var dados = linhas.slice(iCab + 1).map(function (r) { return r.slice(0, cab.length); }).filter(function (r) { return r.some(Boolean); });
+    var convertido = converterFormatoGestao(cab, dados);
+    if (convertido) { cab = convertido.cab; dados = convertido.dados; }
+    S.arq = { nome: file.name, cab: cab, dados: dados, origem: convertido ? convertido.nota : '' };
+    carregando(false);
+    var ib = detectarBrinco(cab);
+    $('adm-prev').innerHTML =
+      '<div class="card" style="margin-top:14px"><b>' + esc(file.name) + '</b><br>' + dados.length.toLocaleString('pt-BR') + ' animais · ' + cab.length + ' colunas' +
+      (S.arq.origem ? '<div class="aviso" style="background:var(--verde-claro);color:var(--verde)">✔ ' + esc(S.arq.origem) + '</div>' : '') +
+      '<label for="adm-col">Qual coluna é o número do brinco?</label><select id="adm-col" onchange="admPrevia()">' +
+      cab.map(function (h, i) { return '<option value="' + i + '"' + (i === ib ? ' selected' : '') + '>' + esc(h) + '</option>'; }).join('') +
+      '</select><div id="adm-tab" style="margin-top:12px"></div></div>' +
+      '<button class="btn" id="adm-go" onclick="admImportar()">⬆ Atualizar a base agora</button>' +
+      '<div class="progresso" id="adm-prog" style="display:none"><div></div></div>';
+    admPrevia();
+  } catch (e) { carregando(false); $('adm-prev').innerHTML = '<div class="aviso erro">' + esc(e.message) + '</div>'; }
+}
+function admPrevia() {
+  var a = S.arq, ib = +$('adm-col').value;
+  var vazios = a.dados.filter(function (r) { return !String(r[ib] || '').trim(); }).length;
+  $('adm-tab').innerHTML = '<table class="prev"><tr>' + a.cab.map(function (h, i) { return '<th' + (i === ib ? ' class="brinco"' : '') + '>' + esc(h) + '</th>'; }).join('') + '</tr>' +
+    a.dados.slice(0, 5).map(function (r) { return '<tr>' + a.cab.map(function (h, i) { return '<td' + (i === ib ? ' class="brinco"' : '') + '>' + esc(r[i] || '') + '</td>'; }).join('') + '</tr>'; }).join('') +
+    '</table>' + (vazios ? '<div class="aviso">' + vazios + ' linha(s) sem número de brinco serão ignoradas.</div>' : '');
+}
+async function admImportar() {
+  var a = S.arq; if (!a) return;
+  var ib = +$('adm-col').value;
+  var dados = a.dados.filter(function (r) { return String(r[ib] || '').trim(); });
+  if (!dados.length) return toast('Nenhum animal com número de brinco nessa coluna.');
+  $('adm-go').disabled = true; $('adm-prog').style.display = 'block';
+  var barra = $('adm-prog').firstChild;
+  try {
+    await CM.api('importarInicio', { senha: S.adm, cabecalho: a.cab });
+    var TAM = 2000;
+    for (var i = 0; i < dados.length; i += TAM) {
+      await CM.api('importarLote', { senha: S.adm, linhas: dados.slice(i, i + TAM) }, 120000);
+      barra.style.width = Math.min(95, 100 * (i + TAM) / dados.length) + '%';
+    }
+    var r = await CM.api('importarFim', { senha: S.adm, info: { arquivo: a.nome, colunaBrinco: a.cab[ib] } }, 120000);
+    barra.style.width = '100%';
+    await atualizarDoServidor();
+    admInfo();
+    var h = '<div class="card" style="margin-top:14px"><h2 style="margin-top:0">✅ Base atualizada</h2>' +
+      '<b>' + r.total.toLocaleString('pt-BR') + '</b> animais ativos · coluna do brinco: <b>' + esc(r.colunaBrinco) + '</b>' +
+      '<p class="nota">Os outros celulares recebem a base nova sozinhos quando tiverem internet.</p>';
+    if (r.conferidos) h += '<p>' + r.conferidos + ' lançamento(s) que estavam fora da base foram encontrados e completados.</p>';
+    if (r.qtdAindaNoAtivo) {
+      h += '<div class="aviso">' + r.qtdAindaNoAtivo + ' animal(is) com morte lançada ainda aparecem nessa planilha de ativo. ' +
+        'Dê baixa deles no sistema de origem.</div>' +
+        r.aindaNoAtivo.map(function (x) { return '<div class="reg"><div><b>' + esc(x.brinco) + '</b> · ' + esc(x.causa) + '</div><div class="d">' + esc(x.data) + '</div></div>'; }).join('');
+    }
+    $('adm-res').innerHTML = h + '</div>';
+    $('adm-prev').innerHTML = ''; S.arq = null;
+  } catch (e) {
+    $('adm-res').innerHTML = '<div class="aviso erro">A base NÃO foi alterada: ' + esc(e.rede ? 'sem internet.' : e.message) + '</div>';
+    $('adm-go').disabled = false;
+  }
+}
+
+$('modal').addEventListener('click', function (e) { if (e.target.id === 'modal') fecharModal(); });
+iniciarApp();
+</script>
+</body>
+</html>
