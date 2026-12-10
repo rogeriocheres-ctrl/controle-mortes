@@ -326,11 +326,16 @@
       <h3 id="t-meses">Últimos 12 meses</h3><div class="card"><div class="colunas" id="g-meses"></div></div>
       <h3 id="t-lista">Lançamentos do período</h3><div class="card" id="g-lista"></div>
     </div>
+    <h3>Relatórios</h3>
     <div class="export">
-      <button class="btn" onclick="exportarExcel(true)">📤 Enviar Excel<br><small style="font-weight:500">WhatsApp / e-mail</small></button>
-      <button class="btn sec" onclick="exportarExcel(false)">📥 Baixar Excel</button>
+      <button class="btn" onclick="gerarPDF(true)">📤 Enviar PDF<br><small style="font-weight:500">com fotos · WhatsApp / e-mail</small></button>
+      <button class="btn sec" onclick="gerarPDF(false)">📥 Baixar PDF<br><small style="font-weight:500">com fotos</small></button>
     </div>
-    <p class="nota">O Excel sai com o período e o colaborador escolhidos acima. Toque num lançamento para ver, trocar a foto ou apagar.</p>
+    <div class="export">
+      <button class="btn sec" onclick="exportarExcel(true)" style="font-size:14px">📤 Enviar Excel</button>
+      <button class="btn sec" onclick="exportarExcel(false)" style="font-size:14px">📥 Baixar Excel</button>
+    </div>
+    <p class="nota">Os relatórios saem com o período e o colaborador escolhidos acima. Toque num lançamento para ver, trocar a foto ou apagar.</p>
     <button class="btn sec" onclick="carregarPainel()">↻ Atualizar painel</button>
     <input type="file" id="troca-foto" accept="image/*" capture="environment" style="display:none" onchange="trocarFotoArquivo(this)">
     <input type="file" id="troca-foto-gal" accept="image/*" style="display:none" onchange="trocarFotoArquivo(this)">
@@ -1014,10 +1019,47 @@ function verRegistro(i) {
     linha('Lançado por', r.colaborador + (r.lancado ? ' em ' + r.lancado : '')) + linha('Situação', r.situacao) +
     linha('Observação', r.obs) + linha('Dados do animal', r.dadosAnimal) + '</dl>' +
     (r.foto ? '<a class="btn sec" style="text-decoration:none" href="' + esc(r.foto) + '" target="_blank" rel="noopener">🖼️ Ver foto</a>' : '<p class="nota">Sem foto.</p>') +
-    '<div class="duas" style="margin-top:12px"><button class="btn sec" onclick="escolherFonteFoto()">📷 Trocar foto</button>' +
+    '<button class="btn" style="margin-top:12px" onclick="abrirEdicao()">✏️ Editar causa, data ou observação</button>' +
+    '<div class="duas" style="margin-top:10px"><button class="btn sec" onclick="escolherFonteFoto()">📷 Trocar foto</button>' +
     '<button class="btn perigo" onclick="confirmarApagar(false)">🗑 Apagar</button></div>' +
     '<button class="btn" onclick="confirmarApagar(true)">↺ Apagar e lançar de novo</button>' +
     '<button class="btn link" onclick="fecharModal()">Fechar</button>');
+}
+function abrirEdicao() {
+  var r = S.regSel, causas = S.cfg.causas.slice();
+  if (r.causa && causas.indexOf(r.causa) < 0) causas.unshift(r.causa);
+  modal('<h2 style="margin-bottom:4px">✏️ Editar · ' + esc(r.brinco) + '</h2>' +
+    '<p class="nota">Lançado por ' + esc(r.colaborador) + (r.lancado ? ' em ' + esc(r.lancado) : '') + '. A mudança fica registrada na aba <b>Edicoes</b> da planilha.</p>' +
+    '<label for="ed-causa">Causa da morte</label><select id="ed-causa">' +
+      causas.map(function (c) { return '<option' + (c === r.causa ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
+    '<label for="ed-data">Data da morte</label><input type="date" id="ed-data" value="' + esc(r.data) + '" max="' + hojeISO() + '">' +
+    '<label for="ed-lote">Lote / baia</label><input type="text" id="ed-lote" value="' + esc(r.lote === 'Sem lote' ? '' : r.lote) + '">' +
+    '<label for="ed-obs">Observação</label><textarea id="ed-obs">' + esc(r.obs || '') + '</textarea>' +
+    '<button class="btn" onclick="salvarEdicao()">✔ Salvar alterações</button>' +
+    '<button class="btn sec" onclick="fecharModal()">Cancelar</button>');
+}
+async function salvarEdicao() {
+  var r = S.regSel;
+  var campos = { causa: $('ed-causa').value, dataMorte: $('ed-data').value, lote: $('ed-lote').value.trim(), observacao: $('ed-obs').value.trim() };
+  if (!campos.dataMorte) return toast('Informe a data da morte.');
+  if (campos.dataMorte > hojeISO()) return toast('A data da morte não pode ser no futuro.');
+  var mud = [];
+  if (campos.causa !== r.causa) mud.push('causa: ' + r.causa + ' → ' + campos.causa);
+  if (campos.dataMorte !== r.data) mud.push('data: ' + fmtBR(r.data) + ' → ' + fmtBR(campos.dataMorte));
+  if (campos.lote !== (r.lote === 'Sem lote' ? '' : r.lote)) mud.push('lote: ' + (campos.lote || '(vazio)'));
+  if (campos.observacao !== (r.obs || '')) mud.push('observação');
+  if (!mud.length) { fecharModal(); return toast('Nada foi alterado.'); }
+  if (!online()) return toast('Sem internet. Editar precisa de conexão.', 4500);
+  fecharModal(); carregando(true, 'Salvando alterações…');
+  try {
+    await CM.api('editarMorte', { pin: S.pin, id: r.id, colaborador: S.nome, campos: campos });
+    r.causa = campos.causa; r.data = campos.dataMorte; r.lote = campos.lote || 'Sem lote'; r.obs = campos.observacao;
+    var k = CM.normBrinco(r.brinco);
+    if (S.mortes[k]) { S.mortes[k] = { data: fmtBR(r.data), causa: r.causa }; CM.kv.set('mortes', S.mortes); }
+    CM.kv.set('painel', S.painel);
+    carregando(false); toast('Alterado ✔ ' + mud.join(' · '), 5000);
+    aplicarCfg(); desenharPainel();
+  } catch (e) { carregando(false); toast(e.rede ? 'Sem conexão com o servidor. Tente de novo.' : e.message, 5000); }
 }
 function escolherFonteFoto() {
   modal('<h2>Trocar foto · ' + esc(S.regSel.brinco) + '</h2><p class="nota">A foto antiga vai para a lixeira do Google Drive.</p>' +
@@ -1041,16 +1083,26 @@ async function trocarFotoArquivo(input) {
   } catch (e) { carregando(false); toast(e.rede ? 'Sem conexão com o servidor. Tente de novo.' : e.message, 5000); }
 }
 function confirmarApagar(relancar) {
-  var r = S.regSel;
-  modal('<h2>' + (relancar ? 'Apagar e lançar de novo?' : 'Apagar este lançamento?') + '</h2>' +
-    '<p>Brinco <b>' + esc(r.brinco) + '</b> · ' + esc(r.causa) + ' · ' + fmtBR(r.data) + '</p>' +
-    '<p class="nota">Uma cópia fica guardada na aba <b>Excluidos</b> da planilha, com seu nome e o motivo.</p>' +
-    '<label for="motivo-apagar">Motivo (opcional)</label><input type="text" id="motivo-apagar" placeholder="Ex.: causa errada, brinco errado">' +
-    '<button class="btn perigo" onclick="apagarRegistro(' + (relancar ? 'true' : 'false') + ')">🗑 ' + (relancar ? 'Apagar e lançar de novo' : 'Apagar') + '</button>' +
-    '<button class="btn sec" onclick="fecharModal()">Cancelar</button>');
+  var r = S.regSel, fim = String(r.brinco).slice(-4);
+  modal('<h2 style="color:var(--erro)">⚠ ' + (relancar ? 'Apagar e lançar de novo?' : 'Apagar esta morte?') + '</h2>' +
+    '<div class="card" style="border-color:var(--erro);background:var(--erro-fundo)"><b style="font-size:18px">' + esc(r.brinco) + '</b><br>' +
+      esc(r.causa) + ' · morte em ' + fmtBR(r.data) + '<br><span class="nota">Lançado por ' + esc(r.colaborador) + (r.lancado ? ' em ' + esc(r.lancado) : '') + '</span></div>' +
+    '<p style="font-size:15px">Esta morte vai <b>sair do Painel, dos relatórios e da contagem do rebanho</b>. Confira se é mesmo o animal certo.</p>' +
+    '<label for="conf-apagar">Para confirmar, digite os 4 últimos números do brinco: <b>' + esc(fim) + '</b></label>' +
+    '<input type="text" id="conf-apagar" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="____" oninput="liberarApagar(\'' + esc(fim) + '\')" style="font-size:24px;letter-spacing:.3em;text-align:center">' +
+    '<label for="motivo-apagar">Motivo <span class="nota">(obrigatório)</span></label><input type="text" id="motivo-apagar" placeholder="Ex.: causa errada, brinco errado" oninput="liberarApagar(\'' + esc(fim) + '\')">' +
+    '<button class="btn perigo" id="btn-apagar-final" disabled onclick="apagarRegistro(' + (relancar ? 'true' : 'false') + ')">🗑 ' + (relancar ? 'Sim, apagar e lançar de novo' : 'Sim, apagar esta morte') + '</button>' +
+    '<button class="btn sec" onclick="fecharModal()">Não, cancelar</button>' +
+    '<p class="nota">Uma cópia fica guardada na aba <b>Excluidos</b> da planilha, com seu nome, data e motivo.</p>');
+  setTimeout(function () { var i = $('conf-apagar'); if (i) i.focus(); }, 200);
+}
+function liberarApagar(fim) {
+  var ok = ($('conf-apagar').value || '').trim() === fim && ($('motivo-apagar').value || '').trim().length >= 3;
+  $('btn-apagar-final').disabled = !ok;
 }
 async function apagarRegistro(relancar) {
   var r = S.regSel, motivo = ($('motivo-apagar') || {}).value || '';
+  if (($('conf-apagar') || {}).value !== String(r.brinco).slice(-4) || motivo.trim().length < 3) return;
   fecharModal();
   if (!online()) return toast('Sem internet. Apagar precisa de conexão.', 4500);
   carregando(true, 'Apagando…');
@@ -1119,6 +1171,186 @@ async function exportarExcel(compartilhar) {
     if (compartilhar) toast('Excel baixado. Este aparelho não abre o compartilhar direto: anexe o arquivo no WhatsApp ou e-mail.', 6000);
     else toast('Excel baixado ✔');
   } catch (e) { carregando(false); toast('Não consegui gerar o Excel: ' + e.message, 5000); }
+}
+
+/* ======================= Relatório em PDF (com fotos) ======================= */
+function imagemDe(src) {
+  return new Promise(function (ok, falha) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = falha; i.src = src; });
+}
+async function reduzirFoto(dataUrl, max, q) {
+  var img = await imagemDe(dataUrl);
+  var c = canvasDe(img, max, false);
+  return { url: c.toDataURL('image/jpeg', q), w: c.width, h: c.height };
+}
+async function buscarFotos(lista, prog) {
+  var ids = lista.filter(function (r) { return r.foto && r.id; }).map(function (r) { return r.id; });
+  var fotos = {};
+  for (var i = 0; i < ids.length; i += 6) {
+    prog(Math.min(i + 6, ids.length), ids.length);
+    try {
+      var res = await CM.api('fotos', { pin: S.pin, ids: ids.slice(i, i + 6) }, 90000);
+      for (var id in res) {
+        try { fotos[id] = await reduzirFoto('data:' + res[id].tipo + ';base64,' + res[id].b64, 720, 0.66); } catch (e) {}
+      }
+    } catch (e) { if (e.rede) throw e; }
+  }
+  return fotos;
+}
+async function gerarPDF(compartilhar) {
+  var d = S.painel; if (!d) return toast('Abra o painel com internet primeiro.');
+  var lista = (S.listaPainel || []).slice().sort(function (a, b) { return a.data < b.data ? -1 : 1; });
+  if (!lista.length) return toast('Nenhuma morte no período escolhido.');
+  carregando(true, 'Preparando o relatório…');
+  try {
+    await carregarScript('lib/jspdf.umd.min.js');
+    var fotos = {};
+    if (online()) fotos = await buscarFotos(lista, function (a, t) { carregando(true, 'Baixando fotos ' + a + ' de ' + t + '…'); });
+    carregando(true, 'Montando o PDF…');
+    var logo = await reduzirFoto('logo-completa.png', 400, 0.9);
+    var jsPDF = window.jspdf.jsPDF, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    var W = 210, H = 297, M = 12, VERDE = [12, 102, 66], CINZA = [110, 110, 110], CLARO = [227, 242, 234];
+    var nomeP = (PERIODOS.filter(function (p) { return p[0] === S.periodo; })[0] || ['', ''])[1];
+    var iv = intervalo(S.periodo, d.hoje);
+    var titulo = nomeFazenda().toUpperCase();
+    function txt(t, x, y, o) { doc.text(Array.isArray(t) ? t : String(t == null ? '' : t), x, y, o || {}); }
+    function fonte(tam, peso, cor) { doc.setFont('helvetica', peso || 'normal'); doc.setFontSize(tam); doc.setTextColor.apply(doc, cor || [30, 30, 30]); }
+    function cabecalhoPagina(compacto) {
+      if (compacto) {
+        doc.addImage(logo.url, 'JPEG', M, 7, 9.5, 11);
+        fonte(10, 'bold', VERDE); txt('RELATÓRIO DE MORTES', M + 13, 12);
+        fonte(8, 'normal', CINZA); txt(titulo + (unidade() ? ' · ' + unidade() : '') + ' · ' + nomeP, M + 13, 16.5);
+        doc.setDrawColor.apply(doc, VERDE); doc.setLineWidth(0.6); doc.line(M, 21, W - M, 21);
+        return 27;
+      }
+      var lw = 26 * logo.w / logo.h;
+      doc.addImage(logo.url, 'JPEG', M, 10, lw, 26);
+      var x = M + lw + 6;
+      fonte(19, 'bold', VERDE); txt('RELATÓRIO DE MORTES', x, 19);
+      fonte(10.5, 'bold', [40, 40, 40]); txt('Fazenda ' + nomeFazenda() + (unidade() ? ' · ' + unidade() : ''), x, 26);
+      fonte(9, 'normal', CINZA); txt(cidade(), x, 31);
+      doc.setDrawColor.apply(doc, VERDE); doc.setLineWidth(0.9); doc.line(M, 40, W - M, 40);
+      return 46;
+    }
+    function secao(t, y) { fonte(11, 'bold', VERDE); txt(t.toUpperCase(), M, y); doc.setDrawColor(200, 200, 200); doc.setLineWidth(0.2); doc.line(M, y + 1.6, W - M, y + 1.6); return y + 7; }
+    function barrasH(pares, y, max) {
+      pares = pares.slice(0, max || 10); if (!pares.length) { fonte(9, 'normal', CINZA); txt('Nenhum registro.', M, y + 4); return y + 8; }
+      var topo = pares[0][1], larg = 92;
+      pares.forEach(function (p) {
+        if (y > H - 18) { doc.addPage(); y = cabecalhoPagina(true); }
+        fonte(8.5, 'normal'); txt(doc.splitTextToSize(String(p[0]), 66)[0], M, y + 3.4);
+        doc.setFillColor.apply(doc, CLARO); doc.rect(M + 70, y, larg, 4.6, 'F');
+        doc.setFillColor.apply(doc, VERDE); doc.rect(M + 70, y, Math.max(0.8, larg * p[1] / topo), 4.6, 'F');
+        fonte(8.5, 'bold'); txt(p[1] + '  (' + Math.round(100 * p[1] / lista.length) + '%)', M + 70 + larg + 3, y + 3.5);
+        y += 6.6;
+      });
+      return y + 2;
+    }
+
+    // ---------- Página 1: resumo ----------
+    var y = cabecalhoPagina(false);
+    fonte(9, 'normal', [60, 60, 60]);
+    txt('Período: ' + nomeP + ' (' + fmtBR(iv[0]) + ' a ' + fmtBR(iv[1]) + ')' + (S.colab ? '   ·   Colaborador: ' + S.colab : ''), M, y);
+    txt('Gerado em ' + fmtHora(agoraLocal()) + ' por ' + (S.nome || '-'), W - M, y, { align: 'right' });
+    y += 6;
+    var comFoto = lista.filter(function (r) { return fotos[r.id]; }).length;
+    var mort = d.rebanho ? (100 * lista.length / (d.rebanho + lista.length)) : 0;
+    var kpis = [[String(lista.length), 'Mortes no período'], [mort.toFixed(2).replace('.', ',') + '%', 'Mortalidade no período'],
+      [d.rebanho.toLocaleString('pt-BR'), 'Animais ativos na base'], [comFoto + ' de ' + lista.length, 'Mortes com foto']];
+    var kw = (W - 2 * M - 3 * 4) / 4;
+    kpis.forEach(function (k, i) {
+      var x = M + i * (kw + 4);
+      doc.setFillColor.apply(doc, CLARO); doc.roundedRect(x, y, kw, 20, 2, 2, 'F');
+      fonte(16, 'bold', VERDE); txt(k[0], x + kw / 2, y + 10, { align: 'center' });
+      fonte(8, 'normal', [70, 70, 70]); txt(k[1], x + kw / 2, y + 16, { align: 'center' });
+    });
+    y += 28;
+    y = secao('Mortes por causa', y); y = barrasH(contar(lista, 'causa'), y, 12);
+    // por mês (colunas)
+    y = secao('Mortes por mês', y + 2);
+    var meses = {}; lista.forEach(function (r) { var k = r.data.slice(0, 7); meses[k] = (meses[k] || 0) + 1; });
+    var ks = Object.keys(meses).sort(), nm = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    if (ks.length) {
+      var topoM = Math.max.apply(null, ks.map(function (k) { return meses[k]; })), hc = 30, cw = Math.min(16, (W - 2 * M) / ks.length - 2);
+      ks.forEach(function (k, i) {
+        var x = M + i * (cw + 2), hb = Math.max(0.8, hc * meses[k] / topoM);
+        doc.setFillColor.apply(doc, VERDE); doc.rect(x, y + hc - hb + 4, cw, hb, 'F');
+        fonte(8, 'bold'); txt(meses[k], x + cw / 2, y + hc - hb + 2.8, { align: 'center' });
+        fonte(7.5, 'normal', CINZA); txt(nm[+k.slice(5, 7) - 1] + '/' + k.slice(2, 4), x + cw / 2, y + hc + 8, { align: 'center' });
+      });
+      y += hc + 14;
+    }
+    if (y > 225) { doc.addPage(); y = cabecalhoPagina(true); }
+    y = secao('Mortes por lote / baia (10 maiores)', y); y = barrasH(contar(lista, 'lote'), y, 10);
+    if (!S.colab && y < 250) { y = secao('Lançamentos por colaborador', y + 1); y = barrasH(contar(lista, 'colaborador'), y, Math.floor((280 - y) / 6.6)); }
+
+    // ---------- Fichas das mortes ----------
+    doc.addPage(); y = cabecalhoPagina(true);
+    y = secao('Registro das mortes (' + lista.length + ')', y);
+    var hCard = 61, fw = 66, fh = 50;
+    lista.forEach(function (r, i) {
+      if (y + hCard > H - 14) { doc.addPage(); y = cabecalhoPagina(true); }
+      doc.setDrawColor(215, 215, 215); doc.setLineWidth(0.3); doc.roundedRect(M, y, W - 2 * M, hCard - 4, 2, 2, 'S');
+      var fx = M + 3, fy = y + 3.5, f = fotos[r.id];
+      if (f) {
+        var esc2 = Math.min(fw / f.w, fh / f.h), iw = f.w * esc2, ih = f.h * esc2;
+        doc.setFillColor(245, 245, 245); doc.rect(fx, fy, fw, fh, 'F');
+        doc.addImage(f.url, 'JPEG', fx + (fw - iw) / 2, fy + (fh - ih) / 2, iw, ih);
+      } else {
+        doc.setFillColor(242, 242, 242); doc.rect(fx, fy, fw, fh, 'F');
+        fonte(9, 'normal', [150, 150, 150]); txt(r.foto ? 'Foto indisponível' : 'Sem foto', fx + fw / 2, fy + fh / 2 + 1, { align: 'center' });
+      }
+      var tx = fx + fw + 6, tw = W - M - 3 - tx, ty = y + 9;
+      fonte(8, 'bold', CINZA); txt('#' + (i + 1), W - M - 4, ty, { align: 'right' });
+      fonte(13, 'bold', [20, 20, 20]); txt(r.brinco, tx, ty);
+      ty += 6;
+      var linha = function (rot, val, cor) {
+        if (!val) return;
+        fonte(8.5, 'bold', [70, 70, 70]); txt(rot, tx, ty);
+        fonte(8.5, 'normal', cor || [30, 30, 30]); txt(doc.splitTextToSize(String(val), tw - 26)[0], tx + 26, ty); ty += 4.6;
+      };
+      linha('Data da morte', fmtBR(r.data));
+      linha('Causa', r.causa, VERDE);
+      linha('Lote / baia', r.lote);
+      linha('Lançado por', r.colaborador + (r.lancado && !/Importado/.test(r.situacao) ? ' em ' + r.lancado : ''));
+      if (/Importado/.test(r.situacao)) linha('Origem', 'Importado de planilha (histórico)');
+      else if (/NÃO|DUPLICADO/.test(r.situacao)) linha('Atenção', r.situacao, [181, 71, 8]);
+      if (r.obs) {
+        fonte(8.5, 'bold', [70, 70, 70]); txt('Observação', tx, ty);
+        fonte(8, 'normal'); var ob = doc.splitTextToSize(r.obs, tw - 26).slice(0, 3); txt(ob, tx + 26, ty); ty += ob.length * 3.6 + 1;
+      }
+      if (r.dadosAnimal && ty < y + hCard - 8) {
+        fonte(7, 'normal', CINZA); var da = doc.splitTextToSize(r.dadosAnimal, tw).slice(0, Math.max(1, Math.floor((y + hCard - 6 - ty) / 3.1)));
+        txt(da, tx, ty);
+      }
+      y += hCard;
+    });
+
+    // ---------- Rodapé ----------
+    var n = doc.getNumberOfPages();
+    for (var pg = 1; pg <= n; pg++) {
+      doc.setPage(pg);
+      doc.setDrawColor(210, 210, 210); doc.setLineWidth(0.2); doc.line(M, H - 10, W - M, H - 10);
+      fonte(7.5, 'normal', CINZA);
+      txt('Fortaleza do Guaporé Agropastoril · Controle de Mortes' + (unidade() ? ' · ' + unidade() : ''), M, H - 6);
+      txt('Página ' + pg + ' de ' + n, W - M, H - 6, { align: 'right' });
+    }
+    var nomeArq = 'Relatorio_Mortes_' + nomeFazenda().replace(/[^A-Za-zÀ-ú0-9]+/g, '_') + '_' + nomeP.replace(/\s+/g, '_') +
+      (S.colab ? '_' + S.colab.replace(/\s+/g, '_') : '') + '_' + hojeISO() + '.pdf';
+    var arquivo = new File([doc.output('blob')], nomeArq, { type: 'application/pdf' });
+    carregando(false);
+    var texto = 'Relatório de mortes · ' + nomeFazenda() + (unidade() ? ' · ' + unidade() : '') + ' · ' + nomeP + ': ' + lista.length + ' morte(s).';
+    if (compartilhar && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+      try { await navigator.share({ files: [arquivo], title: nomeArq, text: texto }); } catch (e) {}
+      return;
+    }
+    var url = URL.createObjectURL(arquivo), a = document.createElement('a');
+    a.href = url; a.download = nomeArq; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 8000);
+    toast(compartilhar ? 'PDF baixado. Este aparelho não abre o compartilhar direto: anexe o arquivo no WhatsApp ou e-mail.' : 'PDF baixado ✔', 6000);
+  } catch (e) {
+    carregando(false);
+    toast(e.rede ? 'Sem conexão para baixar as fotos. Tente com internet.' : 'Não consegui gerar o PDF: ' + e.message, 6000);
+  }
 }
 
 /* ======================= Admin: atualizar base (precisa de internet) ======================= */
