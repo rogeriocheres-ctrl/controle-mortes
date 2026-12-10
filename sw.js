@@ -1,9 +1,9 @@
 /* Service worker: deixa o app abrir sem internet e envia a fila quando a conexão volta. */
 importScripts('config.js', 'comum.js');
 
-var VERSAO = 'cm-v3';
-var APP = ['./', 'index.html', 'config.js', 'comum.js', 'manifest.json', 'icone-192.png', 'icone-512.png',
-  'lib/html5-qrcode.min.js', 'lib/tesseract.min.js', 'lib/worker.min.js'];
+var VERSAO = 'cm-v8';
+var APP = ['./', 'index.html', 'config.js', 'comum.js', 'manifest.json', 'icone-192.png', 'icone-512.png', 'logo-completa.png', 'logo-simbolo.png',
+  'lib/html5-qrcode.min.js', 'lib/tesseract.min.js', 'lib/worker.min.js', 'lib/xlsx.full.min.js', 'lib/jspdf.umd.min.js'];
 var PESADOS = ['ocr/tesseract-core-simd-lstm.wasm.js', 'ocr/tesseract-core-lstm.wasm.js', 'ocr/eng.traineddata.gz'];
 
 self.addEventListener('install', function (e) {
