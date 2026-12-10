@@ -1060,7 +1060,7 @@ function verRegistro(i) {
     linha('Observação', r.obs) + linha('Dados do animal', r.dadosAnimal) + '</dl>' +
     (r.foto ? '<a class="btn sec" style="text-decoration:none" href="' + esc(r.foto) + '" target="_blank" rel="noopener">🖼️ Ver foto</a>' : '<p class="nota">Sem foto.</p>') +
     '<button class="btn" style="margin-top:12px" onclick="abrirEdicao()">✏️ Editar causa, data ou observação</button>' +
-    '<div class="duas" style="margin-top:10px"><button class="btn sec" onclick="escolherFonteFoto()">📷 Trocar foto</button>' +
+    '<div class="duas" style="margin-top:10px"><button class="btn sec" onclick="escolherFonteFoto()">📷 Fotos / 2ª foto</button>' +
     '<button class="btn perigo" onclick="confirmarApagar(false)">🗑 Apagar</button></div>' +
     '<button class="btn" onclick="confirmarApagar(true)">↺ Apagar e lançar de novo</button>' +
     '<button class="btn link" onclick="fecharModal()">Fechar</button>');
@@ -1102,16 +1102,42 @@ async function salvarEdicao() {
   } catch (e) { carregando(false); toast(e.rede ? 'Sem conexão com o servidor. Tente de novo.' : e.message, 5000); }
 }
 function escolherFonteFoto() {
-  S.troca = { animal: null, brinco: null };
+  S.troca = { animal: null, brinco: null, atual: null };
+  var temAtual = !!S.regSel.foto;
   var slot = function (q, t) {
     return '<div class="foto-box"><div class="foto-tit">' + t + '</div><img class="troca-prev" id="troca-prev-' + q + '">' +
       '<button class="btn sec mini-b" onclick="S.trocaSlot=\'' + q + '\';document.getElementById(\'troca-foto\').click()">📷 Câmera</button>' +
       '<button class="btn sec mini-b" onclick="S.trocaSlot=\'' + q + '\';document.getElementById(\'troca-foto-gal\').click()">🖼️ Galeria</button></div>';
   };
-  modal('<h2>Trocar fotos · ' + esc(S.regSel.brinco) + '</h2><p class="nota">Tire as duas fotos de novo. As antigas vão para a lixeira do Google Drive.</p>' +
+  modal('<h2>Fotos · ' + esc(S.regSel.brinco) + '</h2>' +
+    (temAtual ? '<div class="foto-box" id="troca-atual-box"><div class="foto-tit">Foto atual</div><img class="troca-prev" id="troca-prev-atual" style="max-height:160px;object-fit:contain">' +
+      '<div class="nota" id="troca-atual-msg">Carregando a foto atual…</div></div>' +
+      '<p class="nota" style="margin-top:8px"><b>Para colocar só a 2ª foto:</b> tire apenas a que falta. Ela será juntada com a foto atual.<br>Tirando as duas, as fotos antigas são substituídas.</p>'
+      : '<p class="nota">Tire as duas fotos.</p>') +
     '<div class="fotos-duplas">' + slot('animal', '1. Animal inteiro') + slot('brinco', '2. Brinco') + '</div>' +
-    '<button class="btn" id="btn-troca-enviar" disabled onclick="enviarTroca()">✔ Enviar as duas fotos</button>' +
+    '<button class="btn" id="btn-troca-enviar" disabled onclick="enviarTroca()">✔ Salvar fotos</button>' +
     '<button class="btn link" onclick="fecharModal()">Cancelar</button>');
+  if (temAtual) carregarFotoAtual(S.regSel.id);
+}
+async function carregarFotoAtual(id) {
+  var msg = function (t) { var m = $('troca-atual-msg'); if (m) m.textContent = t; };
+  if (!online()) return msg('Sem internet: não consegui abrir a foto atual. Tire as duas fotos.');
+  try {
+    var res = await CM.api('fotos', { pin: S.pin, ids: [id] }, 60000);
+    if (!S.troca || !S.regSel || S.regSel.id !== id) return;
+    if (!res[id]) return msg('Não consegui abrir a foto atual. Tire as duas fotos.');
+    var f = await reduzirFoto('data:' + res[id].tipo + ';base64,' + res[id].b64, 1600, 0.8);
+    S.troca.atual = f.url;
+    var p = $('troca-prev-atual'); if (p) { p.src = f.url; p.style.display = 'block'; }
+    msg('');
+    atualizarBotaoTroca();
+  } catch (e) { msg('Não consegui abrir a foto atual. Tire as duas fotos.'); }
+}
+function atualizarBotaoTroca() {
+  var t = S.troca, b = $('btn-troca-enviar'); if (!b || !t) return;
+  var ok = (t.animal && t.brinco) || ((t.animal || t.brinco) && t.atual);
+  b.disabled = !ok;
+  b.textContent = (t.animal && t.brinco) ? '✔ Salvar as duas fotos' : (ok ? '✔ Juntar com a foto atual e salvar' : '✔ Salvar fotos');
 }
 async function trocarFotoArquivo(input) {
   var file = input.files && input.files[0]; input.value = '';
@@ -1121,19 +1147,24 @@ async function trocarFotoArquivo(input) {
     var url = canvasDe(img, 1280, false).toDataURL('image/jpeg', 0.75);
     S.troca[S.trocaSlot] = url;
     var p = $('troca-prev-' + S.trocaSlot); if (p) { p.src = url; p.style.display = 'block'; }
-    if ($('btn-troca-enviar')) $('btn-troca-enviar').disabled = !(S.troca.animal && S.troca.brinco);
+    atualizarBotaoTroca();
   } catch (e) { toast('Não consegui abrir a foto. Tente de novo.'); }
 }
 async function enviarTroca() {
-  if (!S.troca || !S.troca.animal || !S.troca.brinco) return;
+  var t = S.troca; if (!t) return;
+  var a, b;
+  if (t.animal && t.brinco) { a = t.animal; b = t.brinco; }
+  else if (t.atual && t.brinco) { a = t.atual; b = t.brinco; }
+  else if (t.atual && t.animal) { a = t.animal; b = t.atual; }
+  else return;
   fecharModal();
   if (!online()) return toast('Sem internet. Trocar a foto precisa de conexão.', 4500);
-  carregando(true, 'Enviando as fotos novas…');
+  carregando(true, 'Enviando as fotos…');
   try {
-    var b64 = await juntarFotos(S.troca.animal, S.troca.brinco);
+    var b64 = await juntarFotos(a, b);
     var res = await CM.api('trocarFoto', { pin: S.pin, id: S.regSel.id, colaborador: S.nome, fotoBase64: b64 }, 90000);
     S.regSel.foto = res.foto;
-    carregando(false); toast('Foto trocada ✔');
+    carregando(false); toast('Fotos salvas ✔');
     carregarPainel();
   } catch (e) { carregando(false); toast(e.rede ? 'Sem conexão com o servidor. Tente de novo.' : e.message, 5000); }
 }
