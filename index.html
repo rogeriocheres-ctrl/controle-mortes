@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fortaleza">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icone-192.png">
-<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="icon" href="fortaleza-192.png">
+<link rel="apple-touch-icon" href="fortaleza-192.png">
 <title>Fortaleza do Guaporé · Controle de Mortes</title>
 <style>
 
@@ -198,6 +198,32 @@
   .marca .logo-mini { width: 40px; height: 40px; background: #fff; border-radius: 9px; padding: 3px; flex: none; }
   .rebanho { background: linear-gradient(135deg, #0c6642, #13865a) !important; }
   .rebanho .t, .rebanho .cats b { color: #c9f0dc !important; }
+  .baia-resumo { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; color: var(--cinza); margin-bottom: 6px; }
+  .baia-resumo b { color: var(--texto, #1d2939); }
+  .baia { border-left: 5px solid var(--verde2); border-radius: 10px; padding: 9px 10px 9px 12px; margin: 8px 0; background: #fafbfa; cursor: pointer; }
+  .baia.medio { border-left-color: #f79009; } .baia.alto { border-left-color: var(--erro); background: #fff6f5; } .baia.nd { border-left-color: #98a2b3; }
+  .baia.sel { outline: 2px solid var(--verde); }
+  .baia .l1 { display: flex; justify-content: space-between; align-items: baseline; }
+  .baia .nm { font-weight: 800; font-size: 17px; } .baia .pc { font-weight: 800; font-size: 18px; }
+  .baia.medio .pc { color: #b54708; } .baia.alto .pc { color: var(--erro); } .baia.baixo .pc { color: var(--verde); }
+  .baia .fundo { height: 8px; background: #eaecf0; border-radius: 99px; margin: 6px 0 5px; overflow: hidden; }
+  .baia .cheio { height: 100%; border-radius: 99px; background: var(--verde2); }
+  .baia.medio .cheio { background: #f79009; } .baia.alto .cheio { background: var(--erro); }
+  .baia .l2 { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; font-size: 13.5px; color: var(--cinza); }
+  .baia .sino { color: var(--erro); font-weight: 800; }
+  .comparar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 4px; text-align: center; }
+  .comparar div { background: #f2f4f7; border-radius: 10px; padding: 8px 4px; }
+  .comparar b { display: block; font-size: 18px; } .comparar small { font-size: 12px; color: var(--cinza); font-weight: 600; }
+  .comparar .ent b { color: var(--verde); } .comparar .sai b { color: var(--erro); }
+  .jeito-facil { border-color: var(--verde2); background: var(--verde-claro); }
+  .usuario-cel { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .colab-lista { display: grid; gap: 10px; margin-top: 12px; }
+  .colab-bt { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: #fff; border: 2px solid var(--linha);
+    border-radius: 16px; padding: 14px 16px; font: inherit; cursor: pointer; }
+  .colab-bt:active, .colab-bt.sel { border-color: var(--verde); background: var(--verde-claro); }
+  .colab-bt .av { width: 46px; height: 46px; border-radius: 50%; background: var(--verde); color: #fff; font-weight: 800; font-size: 20px;
+    display: flex; align-items: center; justify-content: center; flex: none; }
+  .colab-bt b { font-size: 19px; display: block; } .colab-bt small { color: var(--cinza); font-size: 15px; font-weight: 600; }
   .fotos-duplas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .fotos-duplas .foto-box { padding: 8px; }
   .fotos-duplas .foto-box.ok { border-style: solid; border-color: var(--verde2); }
@@ -233,8 +259,8 @@
     <div class="entrada-logo"><img src="logo-completa.png" alt="Fortaleza do Guaporé Agropastoril" style="width:170px"></div>
     <h2 style="text-align:center">Bem-vindo à Fazenda <span id="entrada-nome">Fortaleza do Guaporé</span></h2>
     <p class="nota" style="font-size:16px">Na primeira vez o celular precisa de internet para baixar a base de animais. Depois funciona sem sinal.</p>
-    <label for="in-nome">Seu nome</label>
-    <input type="text" id="in-nome" autocomplete="name" placeholder="Ex.: João Silva">
+    <div id="bloco-nome" style="display:none"><label for="in-nome">Seu nome</label>
+    <input type="text" id="in-nome" autocomplete="name" placeholder="Ex.: João Silva"></div>
     <label for="in-pin">Código da fazenda <span class="nota">(se o gerente passou um)</span></label>
     <input type="password" id="in-pin" inputmode="numeric" placeholder="Deixe em branco se não tiver">
     <div id="entrada-erro" class="aviso erro" style="display:none"></div>
@@ -322,6 +348,8 @@
   <section class="tela" id="t-fila">
     <h2>Sincronização</h2>
     <div class="card" id="fila-resumo"></div>
+    <div class="card usuario-cel"><span>👤 Este celular lança como<br><b id="usuario-atual">—</b></span>
+      <button class="btn sec mini-b" style="width:auto;margin:0" onclick="escolherColaborador(true)">Trocar</button></div>
     <button class="btn" id="btn-sinc" onclick="sincronizar(true)">🔄 Sincronizar agora</button>
     <h3>Aguardando envio</h3>
     <div class="card" id="fila-lista"></div>
@@ -341,7 +369,7 @@
     <div id="painel-corpo">
       <div id="bloco-colab"><h3>Por colaborador</h3><div class="card" id="g-colab"></div></div>
       <h3>Por causa</h3><div class="card" id="g-causa"></div>
-      <h3>Por lote</h3><div class="card" id="g-lote"></div>
+      <h3>Mortalidade por baia</h3><div class="card" id="g-baia"></div>
       <h3 id="t-meses">Últimos 12 meses</h3><div class="card"><div class="colunas" id="g-meses"></div></div>
       <h3 id="t-lista">Lançamentos do período</h3><div class="card" id="g-lista"></div>
     </div>
@@ -364,6 +392,16 @@
   <section class="tela" id="t-admin">
     <h2>Base de animais ativos</h2>
     <div class="card" id="adm-info"></div>
+    <div class="card jeito-facil">
+      <h3 style="margin:0 0 6px">💻 Jeito mais fácil: pelo computador</h3>
+      <ol style="margin:0;padding-left:20px;font-size:15px;line-height:1.5">
+        <li>Tire o <b>ativo</b> do sistema de gestão em CSV, como você já faz.</li>
+        <li>Arraste o arquivo para a pasta <b>"Controle de Mortes - Atualizar ativo"</b> no Google Drive.</li>
+        <li>Pronto. Em até 1 hora a base é atualizada sozinha e chega um e-mail com as <b>entradas e saídas</b>.</li>
+      </ol>
+      <div id="adm-pasta" style="margin-top:10px"></div>
+    </div>
+    <h3>📱 Ou pelo celular</h3>
     <div id="adm-login">
       <label for="adm-senha">Senha do administrador</label>
       <input type="password" id="adm-senha" inputmode="numeric" onkeydown="if(event.key==='Enter')admLogin()">
@@ -407,7 +445,7 @@
 <script src="comum.js"></script>
 <script>
 /* ======================= Estado e utilidades ======================= */
-var S = { pin: '', nome: '', cfg: null, base: null, mortes: {}, pend: {}, animal: null, causa: '', foto: null,
+var S = { baia: '', pin: '', nome: '', cfg: null, base: null, mortes: {}, pend: {}, animal: null, causa: '', foto: null,
   termo: '', periodo: 'mes', colab: '', painel: null, adm: '', arq: null, lista: [] };
 
 function $(id) { return document.getElementById(id); }
@@ -466,6 +504,7 @@ async function iniciarApp() {
   $('capa-cidade').textContent = cidade(); $('capa-cidade').style.display = cidade() ? 'block' : 'none';
   if (S.cfg && S.nome && S.base) {
     await atualizarStatus(); aplicarCfg(); irPara('t-painel'); fecharCapaDepois();
+    setTimeout(conferirColaborador, 2000);
     atualizarDoServidor();
   } else {
     $('in-nome').value = S.nome; $('in-pin').value = S.pin;
@@ -520,7 +559,7 @@ function desenharRebanho(r) {
   var cats = r.cats.slice(0, 6);
   $('rebanho').innerHTML = '<div class="t">REBANHO NA FAZENDA</div>' +
     '<div class="n">' + r.total.toLocaleString('pt-BR') + ' <small>animais</small></div>' +
-    '<div class="info">Base recebida no celular em ' + (S.base.baixadaEm ? fmtBR(S.base.baixadaEm) : '—') +
+    '<div class="info">' + (S.cfg && S.cfg.ultimaAtualizacao ? 'Ativo de ' + esc(String(S.cfg.ultimaAtualizacao).slice(0, 10)) : 'Base recebida no celular em ' + (S.base.baixadaEm ? fmtBR(S.base.baixadaEm) : '—')) +
       (r.desc ? ' · ' + r.desc + ' morte(s) já descontada(s)' : '') + '</div>' +
     (cats.length ? '<div class="cats">' + cats.map(function (c) { return '<span>' + esc(c[0]) + ' <b>' + c[1].toLocaleString('pt-BR') + '</b></span>'; }).join('') + '</div>' : '') +
     '<div class="mes"><span>☠ Mortes este mês</span><span>' + r.noMes + '</span></div>';
@@ -541,6 +580,7 @@ function atualizarDoServidor() {
     try {
       var cfg = await CM.api('iniciar', { pin: S.pin }, 20000);
       S.cfg = cfg; await CM.kv.set('cfg', cfg);
+      conferirColaborador();
       await baixarBase();
       aplicarCfg();
     } catch (e) {
@@ -566,21 +606,61 @@ async function baixarBase() {
 async function entrar() {
   var nome = $('in-nome').value.trim(), pin = $('in-pin').value.trim();
   var erro = function (m) { var e = $('entrada-erro'); e.textContent = m; e.style.display = 'block'; };
-  if (nome.length < 2) return erro('Digite seu nome.');
+  var semLista = $('bloco-nome').style.display !== 'none';
+  if (semLista && nome.length < 2) return erro('Digite seu nome.');
   carregando(true, 'Baixando a base de animais…');
   try {
     var cfg = await CM.api('iniciar', { pin: pin }, 30000);
     S.pin = pin; S.cfg = cfg;
+    await CM.kv.set('pin', pin); await CM.kv.set('cfg', cfg);
+    if (!temListaColab() && !semLista) {
+      carregando(false); $('bloco-nome').style.display = 'block'; $('in-nome').focus();
+      return erro('Digite seu nome e toque em Entrar de novo.');
+    }
     await baixarBase();
-    S.nome = nome;
-    await CM.kv.set('nome', nome); await CM.kv.set('pin', pin); await CM.kv.set('cfg', cfg);
     carregando(false);
     $('entrada-erro').style.display = 'none';
+    if (temListaColab()) {
+      var escolhido = await escolherColaborador(false);
+      nome = escolhido;
+    }
+    S.nome = nome; await CM.kv.set('nome', nome);
     await atualizarStatus(); aplicarCfg(); irPara('t-painel');
   } catch (e) {
     carregando(false);
     erro(e.rede ? 'Sem internet. No primeiro acesso o celular precisa de conexão (Wi-Fi da sede) para baixar a base.' : e.message);
   }
+}
+
+/* ======================= Colaboradores ======================= */
+function temListaColab() { return !!(S.cfg && S.cfg.colaboradores && S.cfg.colaboradores.length); }
+function nomeNaLista(n) { return temListaColab() && S.cfg.colaboradores.some(function (c) { return c.rotulo === n; }); }
+/** Mostra a lista de colaboradores para escolher. Devolve o nome escolhido ("Nome (Apelido)"). */
+function escolherColaborador(podeCancelar) {
+  if (!temListaColab()) { if (podeCancelar) toast('A lista de colaboradores ainda não veio do servidor. Abra com internet.'); return Promise.resolve(S.nome); }
+  return new Promise(function (ok) {
+    S._escolheu = async function (i) {
+      var c = S.cfg.colaboradores[i]; if (!c) return;
+      S.nome = c.rotulo; await CM.kv.set('nome', c.rotulo);
+      S._travado = false; fecharModal(); aplicarCfg(); atualizarUsuario();
+      if (podeCancelar) toast('Agora este celular lança como ' + c.rotulo);
+      ok(c.rotulo);
+    };
+    S._travado = !podeCancelar;
+    modal('<h2 style="margin-top:0">Quem está usando este celular?</h2>' +
+      '<p class="nota" style="font-size:15px">Toque no seu nome. Os lançamentos saem com ele.</p><div class="colab-lista">' +
+      S.cfg.colaboradores.map(function (c, i) {
+        return '<button class="colab-bt' + (c.rotulo === S.nome ? ' sel' : '') + '" onclick="S._escolheu(' + i + ')"><span class="av">' + esc(c.nome.charAt(0).toUpperCase()) + '</span>' +
+          '<span><b>' + esc(c.apelido || c.nome) + '</b><small>' + esc([c.apelido ? c.nome : '', c.funcao || ''].filter(Boolean).join(' · ')) + '</small></span></button>';
+      }).join('') + '</div>' +
+      (podeCancelar ? '<button class="btn link" onclick="fecharModal()">Cancelar</button>' : '') +
+      '<p class="nota">Nome faltando? O gerente inclui na aba <b>Colaboradores</b> da planilha.</p>');
+  });
+}
+function atualizarUsuario() { if ($('usuario-atual')) $('usuario-atual').textContent = S.nome || '—'; }
+/** Celulares que entraram antes da lista: pede para escolher o nome uma vez. */
+function conferirColaborador() {
+  if (temListaColab() && !nomeNaLista(S.nome) && !$('modal').classList.contains('on')) escolherColaborador(false);
 }
 
 /* ======================= Status e sincronização ======================= */
@@ -623,6 +703,7 @@ function pedirSyncEmSegundoPlano() {
 }
 
 async function desenharFila(itens) {
+  atualizarUsuario();
   itens = itens || await CM.fila.todos();
   var ult = await CM.kv.get('ultimoEnvio');
   $('fila-resumo').innerHTML = (online() ? '🟢 Com internet' : '🔴 Sem internet') + '<br><b>' + itens.length + '</b> lançamento(s) guardados no celular' +
@@ -994,6 +1075,45 @@ function barrasClicaveis(pares) {
       '<div class="fundo"><div class="cheio" style="width:' + (100 * p[1] / topo).toFixed(1) + '%"></div></div></div>';
   }).join('');
 }
+function normBaia(s) { return semAcento(s).toUpperCase().replace(/^PASTO\s+/, '').replace(/[^0-9A-Z]/g, ''); }
+function nomeBaia(k, d) { var b = d && d.baias && d.baias[k]; if (b) return b.nome; var r = (d.registros || []).find(function (x) { return normBaia(x.lote) === k; }); return r ? r.lote : k; }
+function pct(v) { return v.toFixed(v >= 10 ? 1 : 2).replace('.', ',') + '%'; }
+/** Mortalidade por baia: mortes do período ÷ (animais hoje na baia + mortes do período). */
+function desenharBaias(noPeriodo, d) {
+  var grupos = {}, hoje = d.hoje, sete = new Date(hoje + 'T12:00:00'); sete.setDate(sete.getDate() - 6);
+  var ini7 = sete.toISOString().slice(0, 10);
+  noPeriodo.forEach(function (r) {
+    var k = normBaia(r.lote); if (!k || k === 'SEMLOTE') k = '?';
+    var g = grupos[k] = grupos[k] || { k: k, nome: k === '?' ? 'Sem baia informada' : r.lote, n: 0, ult: '' };
+    g.n++; if (r.data > g.ult) g.ult = r.data;
+  });
+  var rec = {}; (d.registros || []).forEach(function (r) { if (r.data >= ini7 && r.data <= hoje) { var k = normBaia(r.lote); rec[k] = (rec[k] || 0) + 1; } });
+  var lst = Object.keys(grupos).map(function (k) {
+    var g = grupos[k], b = d.baias && d.baias[k];
+    if (b) { g.nome = b.nome; g.animais = b.animais; g.taxa = 100 * g.n / (b.animais + g.n); }
+    g.rec7 = rec[k] || 0;
+    return g;
+  }).sort(function (a, b) { return (b.taxa || -1) - (a.taxa || -1) || b.n - a.n; });
+  var box = $('g-baia');
+  if (!lst.length) { box.innerHTML = '<div class="vazio">Nenhuma morte no período</div>'; return; }
+  var comTaxa = lst.filter(function (g) { return g.taxa != null; });
+  var maxT = Math.max.apply(null, comTaxa.map(function (g) { return g.taxa; }).concat([0.01]));
+  var nBaias = d.baias ? Object.keys(d.baias).length : 0;
+  var topo = comTaxa[0];
+  var resumo = '<div class="baia-resumo"><div><b>' + lst.filter(function (g) { return g.k !== '?'; }).length + '</b>' + (nBaias ? ' de ' + nBaias : '') + ' baias com morte</div>' +
+    (topo ? '<div>Maior: <b>' + esc(topo.nome) + '</b> · ' + pct(topo.taxa) + '</div>' : '') + '</div>';
+  var mostrar = S.baiasTodas ? lst : lst.slice(0, 8);
+  box.innerHTML = resumo + mostrar.map(function (g) {
+    var nivel = g.taxa == null ? 'nd' : (g.taxa >= 2 ? 'alto' : (g.taxa >= 1 ? 'medio' : 'baixo'));
+    return '<div class="baia ' + nivel + (S.baia === g.k ? ' sel' : '') + '" onclick="S.baia=(S.baia===\'' + g.k + '\'?\'\':\'' + g.k + '\');desenharPainel();document.getElementById(\'t-lista\').scrollIntoView({behavior:\'smooth\'})">' +
+      '<div class="l1"><span class="nm">' + esc(g.nome) + '</span><span class="pc">' + (g.taxa != null ? pct(g.taxa) : '—') + '</span></div>' +
+      (g.taxa != null ? '<div class="fundo"><div class="cheio" style="width:' + Math.max(3, 100 * g.taxa / maxT).toFixed(1) + '%"></div></div>' : '') +
+      '<div class="l2"><span>☠ <b>' + g.n + '</b> morte' + (g.n > 1 ? 's' : '') + (g.animais != null ? ' · ' + g.animais.toLocaleString('pt-BR') + ' animais hoje' : ' · fora da base atual') +
+      ' · última ' + fmtBR(g.ult).slice(0, 5) + '</span>' + (g.rec7 >= 3 ? '<span class="sino">🔔 ' + g.rec7 + ' em 7 dias</span>' : '') + '</div></div>';
+  }).join('') +
+    (lst.length > 8 ? '<button class="btn link" onclick="S.baiasTodas=!S.baiasTodas;desenharPainel()">' + (S.baiasTodas ? 'Mostrar menos' : 'Ver todas as ' + lst.length + ' baias') + '</button>' : '') +
+    '<p class="nota" style="margin:8px 0 0">Toque numa baia para ver as mortes dela. % = mortes ÷ (animais na baia hoje + mortes). 🟢 até 1% · 🟠 1 a 2% · 🔴 2% ou mais.</p>';
+}
 function desenharPainel(avisoCache) {
   var d = S.painel; if (!d) return;
   var ca = $('painel-cache');
@@ -1011,21 +1131,24 @@ function desenharPainel(avisoCache) {
   var noPeriodo = d.registros.filter(function (r) { return r.data >= iv[0] && r.data <= iv[1]; });
   $('bloco-colab').style.display = S.colab ? 'none' : 'block';
   $('g-colab').innerHTML = barrasClicaveis(contar(noPeriodo, 'colaborador'));
-  var lista = noPeriodo.filter(function (r) { return !S.colab || r.colaborador === S.colab; })
+  var lista = noPeriodo.filter(function (r) { return (!S.colab || r.colaborador === S.colab) && (!S.baia || normBaia(r.lote) === S.baia); })
     .sort(function (a, b) { return a.data < b.data ? 1 : -1; });
   var conferir = lista.filter(function (r) { return /NÃO|DUPLICADO/.test(r.situacao); }).length;
-  var taxa = d.rebanho ? (100 * lista.length / (d.rebanho + lista.length)) : 0;
+  var popKpi = d.rebanho;
+  if (S.baia) { var bb = d.baias && d.baias[S.baia]; popKpi = bb ? bb.animais : 0; }
+  var taxa = popKpi ? (100 * lista.length / (popKpi + lista.length)) : 0;
   $('kpis').innerHTML =
     '<div class="kpi"><div class="v">' + lista.length + '</div><div class="r">Mortes no período</div></div>' +
     (S.colab
       ? '<div class="kpi"><div class="v" style="font-size:20px;padding:6px 0">' + (lista[0] ? fmtBR(lista[0].data) : '—') + '</div><div class="r">Morte mais recente lançada</div></div>'
-      : '<div class="kpi"><div class="v">' + taxa.toFixed(2).replace('.', ',') + '%</div><div class="r">Mortalidade no período</div></div>') +
+      : '<div class="kpi"><div class="v">' + taxa.toFixed(2).replace('.', ',') + '%</div><div class="r">Mortalidade no período' + (S.baia ? ' (baia)' : '') + '</div></div>') +
     '<div class="kpi"><div class="v">' + d.rebanho.toLocaleString('pt-BR') + '</div><div class="r">Animais ativos na base</div></div>' +
     '<div class="kpi"><div class="v" style="color:' + (conferir ? 'var(--alerta)' : 'inherit') + '">' + conferir + '</div><div class="r">Para conferir</div></div>';
   $('t-meses').textContent = 'Últimos 12 meses' + (S.colab ? ' · ' + S.colab : '');
-  $('t-lista').textContent = S.colab ? 'Lançamentos de ' + S.colab : 'Lançamentos do período';
+  $('t-lista').innerHTML = (S.colab ? 'Lançamentos de ' + esc(S.colab) : 'Lançamentos do período') +
+    (S.baia ? ' · baia ' + esc(nomeBaia(S.baia, d)) + ' <button class="chip sel" style="padding:4px 10px;font-size:13px" onclick="S.baia=\'\';desenharPainel()">✕ todas as baias</button>' : '');
   $('g-causa').innerHTML = barras(contar(lista, 'causa'));
-  $('g-lote').innerHTML = barras(contar(lista, 'lote'), 15);
+  desenharBaias(noPeriodo, d);
   var meses = [], y = +d.hoje.slice(0, 4), m = +d.hoje.slice(5, 7);
   for (var i = 11; i >= 0; i--) { var mm = m - i, yy = y; while (mm < 1) { mm += 12; yy--; } meses.push(yy + '-' + String(mm).padStart(2, '0')); }
   var nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -1396,10 +1519,18 @@ async function gerarPDF(compartilhar) {
 }
 
 /* ======================= Admin: atualizar base (precisa de internet) ======================= */
+function diasDesde(txtBR) {
+  var m = String(txtBR || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); if (!m) return null;
+  var d = new Date(+m[3], +m[2] - 1, +m[1], 12); return Math.floor((Date.now() - d) / 864e5);
+}
 function admInfo() {
-  var n = S.base ? S.base.linhas.length : 0;
+  var n = S.base ? S.base.linhas.length : 0, ult = S.cfg.ultimaAtualizacao, dias = diasDesde(ult);
   $('adm-info').innerHTML = '<b>' + n.toLocaleString('pt-BR') + '</b> animais na base deste celular<br><span class="nota">' +
-    (S.cfg.ultimaAtualizacao ? 'Última atualização no servidor: ' + esc(S.cfg.ultimaAtualizacao) : 'Base ainda não atualizada pelo app') + '</span>';
+    (ult ? 'Ativo atualizado em ' + esc(ult) + (dias != null ? ' (' + (dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : 'há ' + dias + ' dias') + ')' : '') : 'Base ainda não atualizada pelo app') + '</span>' +
+    (dias != null && dias >= 7 ? '<div class="aviso" style="margin-top:8px">⚠ O ativo tem mais de 7 dias. Atualize para a mortalidade por baia ficar certa.</div>' : '');
+  $('adm-pasta').innerHTML = S.cfg.pastaAtivo
+    ? '<a class="btn sec" style="text-decoration:none;display:block;text-align:center" href="' + esc(S.cfg.pastaAtivo) + '" target="_blank" rel="noopener">📂 Abrir a pasta "Atualizar ativo" no Drive</a>'
+    : '<p class="nota">A pasta do Drive ainda não foi criada no servidor.</p>';
 }
 function admLogin() {
   var s = $('adm-senha').value.trim(); if (!s) return;
@@ -1637,7 +1768,22 @@ function admPrevia() {
   var vazios = a.dados.filter(function (r) { return !String(r[ib] || '').trim(); }).length;
   $('adm-tab').innerHTML = '<table class="prev"><tr>' + a.cab.map(function (h, i) { return '<th' + (i === ib ? ' class="brinco"' : '') + '>' + esc(h) + '</th>'; }).join('') + '</tr>' +
     a.dados.slice(0, 5).map(function (r) { return '<tr>' + a.cab.map(function (h, i) { return '<td' + (i === ib ? ' class="brinco"' : '') + '>' + esc(r[i] || '') + '</td>'; }).join('') + '</tr>'; }).join('') +
-    '</table>' + (vazios ? '<div class="aviso">' + vazios + ' linha(s) sem número de brinco serão ignoradas.</div>' : '');
+    '</table>' + (vazios ? '<div class="aviso">' + vazios + ' linha(s) sem número de brinco serão ignoradas.</div>' : '') + compararComBase(a, ib);
+}
+/** Compara o arquivo escolhido com a base que está no celular: quantos entram e quantos saem. */
+function compararComBase(a, ib) {
+  var b = S.base; if (!b || !b.linhas || !b.linhas.length) return '';
+  var velhos = {}, novos = {};
+  b.linhas.forEach(function (r) { velhos[CM.normBrinco(r[b.idx])] = 1; });
+  a.dados.forEach(function (r) { var k = CM.normBrinco(r[ib]); if (k) novos[k] = 1; });
+  var ent = 0, sai = 0, saiMorte = 0;
+  Object.keys(novos).forEach(function (k) { if (!velhos[k]) ent++; });
+  Object.keys(velhos).forEach(function (k) { if (!novos[k]) { sai++; if (S.mortes[k]) saiMorte++; } });
+  return '<div class="comparar"><div><b>' + b.linhas.length.toLocaleString('pt-BR') + '</b><small>na base hoje</small></div>' +
+    '<div class="ent"><b>+' + ent.toLocaleString('pt-BR') + '</b><small>entradas</small></div>' +
+    '<div class="sai"><b>−' + sai.toLocaleString('pt-BR') + '</b><small>saídas' + (saiMorte ? ' (' + saiMorte + ' por morte)' : '') + '</small></div>' +
+    '<div><b>' + Object.keys(novos).length.toLocaleString('pt-BR') + '</b><small>na base nova</small></div></div>' +
+    (sai > b.linhas.length * 0.3 ? '<div class="aviso">⚠ Mais de 30% dos animais saem com este arquivo. Confira se é o ativo completo da fazenda.</div>' : '');
 }
 async function admImportar() {
   var a = S.arq; if (!a) return;
@@ -1659,6 +1805,9 @@ async function admImportar() {
     admInfo();
     var h = '<div class="card" style="margin-top:14px"><h2 style="margin-top:0">✅ Base atualizada</h2>' +
       '<b>' + r.total.toLocaleString('pt-BR') + '</b> animais ativos · coluna do brinco: <b>' + esc(r.colunaBrinco) + '</b>' +
+      (r.haviaBase ? '<div class="comparar"><div><b>' + r.totalAnterior.toLocaleString('pt-BR') + '</b><small>antes</small></div>' +
+        '<div class="ent"><b>+' + r.entradas + '</b><small>entradas</small></div><div class="sai"><b>−' + (r.saidasComMorte + r.saidasSemMorte) + '</b><small>saídas' +
+        (r.saidasComMorte ? ' (' + r.saidasComMorte + ' por morte)' : '') + '</small></div><div><b>' + r.total.toLocaleString('pt-BR') + '</b><small>agora</small></div></div>' : '') +
       '<p class="nota">Os outros celulares recebem a base nova sozinhos quando tiverem internet.</p>';
     if (r.conferidos) h += '<p>' + r.conferidos + ' lançamento(s) que estavam fora da base foram encontrados e completados.</p>';
     if (r.qtdAindaNoAtivo) {
@@ -1674,7 +1823,7 @@ async function admImportar() {
   }
 }
 
-$('modal').addEventListener('click', function (e) { if (e.target.id === 'modal') fecharModal(); });
+$('modal').addEventListener('click', function (e) { if (e.target.id === 'modal' && !S._travado) fecharModal(); });
 iniciarApp();
 </script>
 </body>
