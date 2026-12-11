@@ -216,6 +216,10 @@
   .comparar b { display: block; font-size: 18px; } .comparar small { font-size: 12px; color: var(--cinza); font-weight: 600; }
   .comparar .ent b { color: var(--verde); } .comparar .sai b { color: var(--erro); }
   .jeito-facil { border-color: var(--verde2); background: var(--verde-claro); }
+  .aviso-ativo { background: var(--alerta-fundo); color: var(--alerta); border: 1.5px solid #fedf89; border-radius: 14px; padding: 10px 14px; margin: 0 0 10px; }
+  .aviso-ativo .t { display: flex; justify-content: space-between; gap: 8px; cursor: pointer; font-size: 15px; }
+  .aviso-ativo .l { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid #fedf89; padding: 6px 0; font-size: 14px; color: #7a2e0e; }
+  .aviso-ativo .l span { text-align: right; }
   .usuario-cel { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .colab-lista { display: grid; gap: 10px; margin-top: 12px; }
   .colab-bt { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: #fff; border: 2px solid var(--linha);
@@ -366,6 +370,7 @@
     <div class="chips" id="chips-periodo"></div>
     <select id="f-colab" onchange="S.colab=this.value;desenharPainel()" style="margin-bottom:10px;font-size:16px;padding:11px"></select>
     <div class="kpis" id="kpis"></div>
+    <div id="aviso-ativo"></div>
     <div id="painel-corpo">
       <div id="bloco-colab"><h3>Por colaborador</h3><div class="card" id="g-colab"></div></div>
       <h3>Por causa</h3><div class="card" id="g-causa"></div>
@@ -494,6 +499,7 @@ async function iniciarApp() {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
 
   S.nome = (await CM.kv.get('nome')) || '';
+  S.admin = !!(await CM.kv.get('admin'));
   S.pin = (await CM.kv.get('pin')) || '';
   S.cfg = (await CM.kv.get('cfg')) || null;
   S.base = (await CM.kv.get('base')) || null;
@@ -1114,6 +1120,20 @@ function desenharBaias(noPeriodo, d) {
     (lst.length > 8 ? '<button class="btn link" onclick="S.baiasTodas=!S.baiasTodas;desenharPainel()">' + (S.baiasTodas ? 'Mostrar menos' : 'Ver todas as ' + lst.length + ' baias') + '</button>' : '') +
     '<p class="nota" style="margin:8px 0 0">Toque numa baia para ver as mortes dela. % = mortes ÷ (animais na baia hoje + mortes). 🟢 até 1% · 🟠 1 a 2% · 🔴 2% ou mais.</p>';
 }
+/** Mortes lançadas que, na última atualização do ativo, ainda estavam lá (falta dar baixa no sistema de gestão). */
+function desenharAvisoAtivo(d) {
+  var l = (d.registros || []).filter(function (r) { return /ainda consta no ativo/.test(r.situacao); })
+    .sort(function (a, b) { return a.data < b.data ? -1 : 1; });
+  var box = $('aviso-ativo');
+  if (!l.length || !S.admin) { box.innerHTML = ''; return; }
+  var aberto = S.avisoAtivoAberto;
+  box.innerHTML = '<div class="aviso-ativo"><div class="t" onclick="S.avisoAtivoAberto=!S.avisoAtivoAberto;desenharAvisoAtivo(S.painel)">' +
+    '<span>⚠ <b>' + l.length + '</b> morte' + (l.length > 1 ? 's lançadas ainda estão' : ' lançada ainda está') + ' no ativo</span><span>' + (aberto ? '▲' : 'ver ▼') + '</span></div>' +
+    (aberto ? '<p class="nota" style="margin:4px 0 6px">Conferido na última atualização do ativo' + (S.cfg && S.cfg.ultimaAtualizacao ? ' (' + esc(String(S.cfg.ultimaAtualizacao).slice(0, 5)) + ')' : '') +
+      '. Dê baixa no sistema de gestão; na próxima atualização do ativo eles saem desta lista.</p>' +
+      l.map(function (r) { return '<div class="l"><b>' + esc(r.brinco) + '</b><span>' + fmtBR(r.data).slice(0, 5) + ' · ' + esc(r.causa) + (r.lote && r.lote !== 'Sem lote' ? ' · ' + esc(r.lote) : '') + '</span></div>'; }).join('') : '') +
+    '</div>';
+}
 function desenharPainel(avisoCache) {
   var d = S.painel; if (!d) return;
   var ca = $('painel-cache');
@@ -1149,6 +1169,7 @@ function desenharPainel(avisoCache) {
     (S.baia ? ' · baia ' + esc(nomeBaia(S.baia, d)) + ' <button class="chip sel" style="padding:4px 10px;font-size:13px" onclick="S.baia=\'\';desenharPainel()">✕ todas as baias</button>' : '');
   $('g-causa').innerHTML = barras(contar(lista, 'causa'));
   desenharBaias(noPeriodo, d);
+  desenharAvisoAtivo(d);
   var meses = [], y = +d.hoje.slice(0, 4), m = +d.hoje.slice(5, 7);
   for (var i = 11; i >= 0; i--) { var mm = m - i, yy = y; while (mm < 1) { mm += 12; yy--; } meses.push(yy + '-' + String(mm).padStart(2, '0')); }
   var nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -1161,7 +1182,7 @@ function desenharPainel(avisoCache) {
   }).join('');
   S.listaPainel = lista;
   $('g-lista').innerHTML = lista.length ? lista.slice(0, 50).map(function (r, i) {
-    var alerta = /DUPLICADO/.test(r.situacao) ? 'duplicado?' : (/NÃO/.test(r.situacao) ? 'fora da base' : (/ainda consta/.test(r.situacao) ? 'ainda no ativo' : ''));
+    var alerta = /DUPLICADO/.test(r.situacao) ? 'duplicado?' : (/NÃO/.test(r.situacao) ? 'fora da base' : (/ainda consta/.test(r.situacao) && S.admin ? 'ainda no ativo' : ''));
     var hist = /Importado/.test(r.situacao) ? ' · <span style="color:var(--cinza)">📁 histórico</span>' : '';
     return '<div class="reg clica" onclick="verRegistro(' + i + ')"><div><b>' + esc(r.brinco) + '</b> · ' + esc(r.causa) +
       '<div class="d">Morte ' + fmtBR(r.data) + ' · ' + esc(r.lote) + ' · 👤 ' + esc(r.colaborador) + (r.lancado ? ' (lançou ' + esc(r.lancado) + ')' : '') +
@@ -1179,7 +1200,7 @@ function verRegistro(i) {
   var linha = function (k, v) { return v ? '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>' : ''; };
   modal('<h2 style="margin-bottom:4px">Brinco ' + esc(r.brinco) + '</h2>' +
     '<dl class="det">' + linha('Causa', r.causa) + linha('Data da morte', fmtBR(r.data)) + linha('Lote', r.lote) +
-    linha('Lançado por', r.colaborador + (r.lancado ? ' em ' + r.lancado : '')) + linha('Situação', r.situacao) +
+    linha('Lançado por', r.colaborador + (r.lancado ? ' em ' + r.lancado : '')) + linha('Situação', S.admin ? r.situacao : String(r.situacao).replace(' · ainda consta no ativo', '')) +
     linha('Observação', r.obs) + linha('Dados do animal', r.dadosAnimal) + '</dl>' +
     (r.foto ? '<a class="btn sec" style="text-decoration:none" href="' + esc(r.foto) + '" target="_blank" rel="noopener">🖼️ Ver foto</a>' : '<p class="nota">Sem foto.</p>') +
     '<button class="btn" style="margin-top:12px" onclick="abrirEdicao()">✏️ Editar causa, data ou observação</button>' +
@@ -1527,10 +1548,17 @@ function admInfo() {
   var n = S.base ? S.base.linhas.length : 0, ult = S.cfg.ultimaAtualizacao, dias = diasDesde(ult);
   $('adm-info').innerHTML = '<b>' + n.toLocaleString('pt-BR') + '</b> animais na base deste celular<br><span class="nota">' +
     (ult ? 'Ativo atualizado em ' + esc(ult) + (dias != null ? ' (' + (dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : 'há ' + dias + ' dias') + ')' : '') : 'Base ainda não atualizada pelo app') + '</span>' +
-    (dias != null && dias >= 7 ? '<div class="aviso" style="margin-top:8px">⚠ O ativo tem mais de 7 dias. Atualize para a mortalidade por baia ficar certa.</div>' : '');
+    (dias != null && dias >= 7 ? '<div class="aviso" style="margin-top:8px">⚠ O ativo tem mais de 7 dias. Atualize para a mortalidade por baia ficar certa.</div>' : '') +
+    (S.admin ? '<div class="nota" style="margin-top:8px">🔑 Este aparelho é do administrador: mostra os avisos de mortes que ainda estão no ativo. ' +
+      '<a href="#" onclick="sairAdmin();return false">Deixar de ser administrador</a></div>' : '');
   $('adm-pasta').innerHTML = S.cfg.pastaAtivo
     ? '<a class="btn sec" style="text-decoration:none;display:block;text-align:center" href="' + esc(S.cfg.pastaAtivo) + '" target="_blank" rel="noopener">📂 Abrir a pasta "Atualizar ativo" no Drive</a>'
     : '<p class="nota">A pasta do Drive ainda não foi criada no servidor.</p>';
+}
+function sairAdmin() {
+  S.admin = false; S.adm = ''; CM.kv.set('admin', false);
+  $('adm-area').style.display = 'none'; $('adm-login').style.display = 'block'; $('adm-senha').value = '';
+  admInfo(); if (S.painel) desenharPainel(); toast('Avisos do administrador desligados neste aparelho.');
 }
 function admLogin() {
   var s = $('adm-senha').value.trim(); if (!s) return;
@@ -1538,6 +1566,8 @@ function admLogin() {
   carregando(true, 'Verificando…');
   CM.api('verificarAdmin', { senha: s }).then(function () {
     carregando(false); S.adm = s;
+    if (!S.admin) { S.admin = true; CM.kv.set('admin', true); toast('Este aparelho agora mostra os avisos do administrador.', 4000); }
+    admInfo();
     $('adm-login').style.display = 'none'; $('adm-area').style.display = 'block';
   }).catch(function (e) { carregando(false); erro(e.rede ? 'Sem internet. A atualização da base precisa de conexão.' : e.message); });
 }
