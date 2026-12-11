@@ -1,7 +1,7 @@
 /* Service worker: deixa o app abrir sem internet e envia a fila quando a conexão volta. */
 importScripts('config.js', 'comum.js');
 
-var VERSAO = 'cm-v13';
+var VERSAO = 'cm-v14';
 var APP = ['./', 'index.html', 'config.js', 'comum.js', 'manifest.json', 'fortaleza-192.png', 'fortaleza-512.png', 'fortaleza-192-maskable.png', 'fortaleza-512-maskable.png', 'logo-completa.png', 'logo-simbolo.png',
   'lib/html5-qrcode.min.js', 'lib/tesseract.min.js', 'lib/worker.min.js', 'lib/xlsx.full.min.js', 'lib/jspdf.umd.min.js'];
 var PESADOS = ['ocr/tesseract-core-simd-lstm.wasm.js', 'ocr/tesseract-core-lstm.wasm.js', 'ocr/eng.traineddata.gz'];
